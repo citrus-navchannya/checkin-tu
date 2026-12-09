@@ -43,6 +43,14 @@
   .check { width: 96px; height: 96px; border-radius: 50%; background: #FF7A00; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; }
   .info { display: flex; flex-direction: column; gap: 6px; font-size: 17px; text-align: left; width: 100%; }
   .err { color: #FFB4A8; }
+  #ded { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.55)); pointer-events: none; overflow: hidden; }
+  #ded.on { display: flex; }
+  #ded .santa { font-size: 110px; line-height: 1; animation: pop .6s cubic-bezier(.2,1.6,.4,1) both, wob 1.2s ease-in-out .6s infinite alternate; }
+  #ded .ny { margin-top: 6px; font-size: 26px; font-weight: 900; color: #fff; text-align: center; text-shadow: 0 2px 0 #FF7A00, 0 0 14px rgba(255,122,0,.9); animation: pop .6s .25s cubic-bezier(.2,1.6,.4,1) both; }
+  #ded .sn { position: absolute; top: -20px; color: #fff; font-size: 18px; animation: fall linear infinite; }
+  @keyframes pop { from { transform: translateY(120%) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes wob { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+  @keyframes fall { to { transform: translateY(420px) rotate(360deg); } }
 </style>
 </head>
 <body>
@@ -60,6 +68,7 @@
         <img id="shot" alt="">
         <div class="oval"></div>
         <div class="pill"><i></i><span id="camstate">Камера</span></div>
+        <div id="ded"><div class="santa">🎅</div><div class="ny">С Наступающим Нах! 🎄</div></div>
       </div>
     </div>
     <div class="card" id="card">
@@ -151,13 +160,22 @@ function setPhoto(c) {
   $('frame').classList.add('hot'); $('camstate').textContent = 'Снимок';
   setMsg('Отличная улыбка!Теперь покажи Член!', true); $('sub').textContent = 'Вот это улыбка — жми «Отправить»';
   if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+  dedOn(true);
   showSend();
+}
+function dedOn(on) {
+  const d = $('ded'); d.classList.toggle('on', on);
+  d.querySelectorAll('.sn').forEach(x => x.remove());
+  if (!on) return;
+  for (let i = 0; i < 14; i++) { const f = document.createElement('div'); f.className = 'sn'; f.textContent = '❄'; f.style.left = Math.random() * 95 + '%'; f.style.animationDuration = (2.5 + Math.random() * 3) + 's'; f.style.animationDelay = (-Math.random() * 4) + 's'; f.style.fontSize = (12 + Math.random() * 14) + 'px'; d.appendChild(f); }
+  d.querySelectorAll('.santa,.ny').forEach(x => { x.style.animation = 'none'; x.offsetHeight; x.style.animation = ''; });
 }
 function showSend() {
   $('btn').textContent = '✅ Отправить чек-ин'; $('btn').hidden = false; $('btn').onclick = trySend;
   $('btn2').hidden = false;
 }
 function retake() {
+  dedOn(false);
   photo = null; hits = 0; $('shot').style.display = 'none'; $('frame').classList.remove('hot');
   $('camstate').textContent = 'Камера'; $('sub').textContent = 'Улыбнитесь в камеру — и чек-ин готов';
   setMsg('Улыбайся давай, иначе чек-ина не будет'); $('btn').hidden = true; $('btn2').hidden = true; setSmile(0);
