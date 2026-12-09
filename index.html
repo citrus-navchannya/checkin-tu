@@ -1,166 +1,242 @@
 <!DOCTYPE html>
-<html lang="uk">
+<html lang="ru">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Чек-ін</title>
+<title>Чек-ин</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js"></script>
 <style>
-  :root { --bg: var(--tg-theme-bg-color, #fff); --tx: var(--tg-theme-text-color, #111); --hint: var(--tg-theme-hint-color, #888);
-          --btn: var(--tg-theme-button-color, #2481cc); --btntx: var(--tg-theme-button-text-color, #fff); --card: var(--tg-theme-secondary-bg-color, #f2f3f5); }
   * { box-sizing: border-box; }
-  body { margin: 0; padding: 16px; font: 16px/1.4 -apple-system, system-ui, Roboto, Arial, sans-serif; background: var(--bg); color: var(--tx); }
-  h1 { font-size: 20px; margin: 4px 0 14px; }
-  .step { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
-  .step b { display: block; margin-bottom: 4px; }
-  .muted { color: var(--hint); font-size: 14px; }
-  .ok { color: #1a9a4b; } .warn { color: #d97706; } .err { color: #d93025; }
-  button { width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 600; background: var(--btn); color: var(--btntx); }
-  button:disabled { opacity: .45; }
-  #preview { width: 100%; border-radius: 12px; margin-top: 10px; display: none; }
-  #result { text-align: center; font-size: 18px; margin-top: 8px; }
+  html, body { margin: 0; height: 100%; background: #0A0A0A; }
+  body { font: 16px/1.35 -apple-system, system-ui, Roboto, Arial, sans-serif; color: #fff; }
+  #app { min-height: 100%; padding: 16px; display: flex; flex-direction: column; gap: 14px;
+    background: linear-gradient(165deg, rgba(255,122,0,.78) 0%, rgba(255,122,0,.45) 38%, rgba(0,0,0,.92) 78%), #0A0A0A;
+    border: 3px solid #fff; border-radius: 32px; }
+  .top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+  h1 { margin: 0; font-size: 29px; line-height: 1.15; font-weight: 800; }
+  .sub { margin: 4px 0 0; font-size: 15px; }
+  .frame { border: 5px solid #fff; border-radius: 40px; padding: 7px; transition: border-color .2s; }
+  .frame.hot { border-color: #FF7A00; }
+  .cam { position: relative; height: 46vh; max-height: 380px; min-height: 260px; border-radius: 32px; overflow: hidden; background: rgba(0,0,0,.55); }
+  video, #shot { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  video { transform: scaleX(-1); }
+  #shot { display: none; }
+  .oval { position: absolute; left: 50%; top: 50%; width: 62%; height: 78%; transform: translate(-50%,-50%);
+    border: 2px dashed rgba(255,255,255,.8); border-radius: 50%; pointer-events: none; transition: border-color .2s; }
+  .hot .oval { border-color: #FF7A00; }
+  .pill { position: absolute; top: 12px; left: 12px; background: rgba(0,0,0,.55); border-radius: 999px; padding: 7px 13px; font-size: 12px; font-weight: 600; }
+  .pill i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #FF7A00; margin-right: 6px; }
+  .card { background: rgba(0,0,0,.45); border: 2px solid #fff; border-radius: 26px; padding: 16px 18px; }
+  .card.white { background: #fff; color: #0A0A0A; }
+  .msg { margin: 0; font-size: 23px; line-height: 1.2; font-weight: 800; color: #FF9A3C; }
+  .white .msg { color: #0A0A0A; }
+  .meter { display: flex; align-items: center; gap: 10px; margin-top: 10px; font-size: 13px; font-weight: 700; }
+  .bar { flex: 1; height: 8px; border-radius: 999px; background: #2E2E2E; overflow: hidden; }
+  .white .bar { background: #EDEDED; }
+  .bar div { height: 100%; width: 0; background: #FF7A00; border-radius: 999px; transition: width .2s; }
+  .geo { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; background: rgba(0,0,0,.45); border: 2px solid #fff; border-radius: 999px; padding: 11px 16px; }
+  .geo svg { flex: none; }
+  button { width: 100%; border: 2px solid #fff; border-radius: 999px; padding: 14px; font-size: 17px; font-weight: 700; background: #FF7A00; color: #0A0A0A; }
+  button[hidden] { display: none; }
+  #done { display: none; flex-direction: column; align-items: center; gap: 12px; padding-top: 30px; text-align: center; }
+  .check { width: 96px; height: 96px; border-radius: 50%; background: #FF7A00; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; }
+  .info { display: flex; flex-direction: column; gap: 6px; font-size: 17px; text-align: left; width: 100%; }
+  .err { color: #FFB4A8; }
 </style>
 </head>
 <body>
-<h1 id="hello">📸 Чек-ин</h1>
+<div id="app">
+  <div class="top"><span>Чек-ин · ТУ</span><span id="now"></span></div>
 
-<div class="step">
-  <b>1. Местоположение</b>
-  <div id="geo" class="muted">Определяем…</div>
+  <div id="main" style="display:flex;flex-direction:column;gap:14px">
+    <div>
+      <h1 id="hello">Доброе утро!</h1>
+      <p class="sub" id="sub">Улыбнитесь в камеру — и чек-ин готов</p>
+    </div>
+    <div class="frame" id="frame">
+      <div class="cam">
+        <video id="cam" autoplay playsinline muted></video>
+        <img id="shot" alt="">
+        <div class="oval"></div>
+        <div class="pill"><i></i><span id="camstate">Камера</span></div>
+      </div>
+    </div>
+    <div class="card" id="card">
+      <p class="msg" id="msg">Включаем камеру…</p>
+      <div class="meter"><div class="bar"><div id="bar"></div></div><span id="pct">улыбка 0%</span></div>
+    </div>
+    <div class="geo">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FF7A00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <span id="geo">Определяем местоположение…</span>
+    </div>
+    <button id="btn" hidden></button>
+    <input id="file" type="file" accept="image/*" capture="user" hidden>
+  </div>
+
+  <div id="done">
+    <div class="check"><svg width="52" height="52" viewBox="0 0 24 24" fill="none" stroke="#0A0A0A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+    <h1 id="dtitle">Чек-ин засчитан</h1>
+    <p class="sub" id="dsub" style="font-size:18px;font-weight:600"></p>
+    <div class="card info" id="dinfo"></div>
+    <div class="card" style="font-size:15px;width:100%;text-align:left">Фото отправлено руководителю. Окно закроется само через пару секунд.</div>
+  </div>
 </div>
-
-<div class="step">
-  <b>2. Фото с места</b>
-  <video id="cam" autoplay playsinline muted style="width:100%;border-radius:12px;background:#000;display:none"></video>
-  <img id="preview" alt="">
-  <div id="camhint" class="muted">Включаем камеру…</div>
-  <input id="file" type="file" accept="image/*" capture="environment" hidden>
-  <button id="shoot" style="margin-top:10px" disabled>📸 Сфотографировать</button>
-</div>
-
-<button id="send" disabled>Отправить чек-ин</button>
-<div id="result"></div>
 
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 const API = new URLSearchParams(location.search).get('api');
-const GOOD_ACC = 50, WAIT_SEC = 20, MAX_PHOTO_AGE = 3 * 60 * 1000;
-let pos = null, photo = null, photoTime = 0, sent = false;
+const GOOD_ACC = 50, SMILE_MIN = 0.7, SMILE_HITS = 3, MAX_PHOTO_AGE = 3 * 60 * 1000;
+const MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
+// Личные приветствия по Telegram ID
+const NICK = { 6013894304: 'Старый', 319988864: 'Сладкий', 349903623: 'Алешка', 358932612: 'Седой', 196799712: 'Олег' };
 const $ = id => document.getElementById(id);
+let pos = null, photo = null, photoTime = 0, smile = 0, sending = false, stream = null, hits = 0, detecting = false;
 
-if (tg) { tg.ready(); tg.expand(); }
+if (tg) { tg.ready(); tg.expand(); try { tg.setHeaderColor('#0A0A0A'); tg.setBackgroundColor('#0A0A0A'); } catch (e) {} }
 const u = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
-if (u && u.first_name) $('hello').textContent = '👋 Привет, ' + u.first_name + '!';
+const h = new Date().getHours();
+const hi = h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер';
+const name = (u && (NICK[u.id] || u.first_name)) || '';
+$('hello').textContent = hi + (name ? ', ' + name : '') + '!';
+const d = new Date(), dn = ['вс','пн','вт','ср','чт','пт','сб'][d.getDay()], p2 = n => String(n).padStart(2, '0');
+$('now').textContent = dn + ', ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + ' · ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
 
-function setGeo(text, cls) { const g = $('geo'); g.textContent = text; g.className = cls || 'muted'; }
-function update() {
-  $('send').disabled = !(pos && photo) || sent;
-}
+function setMsg(t, white) { $('msg').textContent = t; $('card').classList.toggle('white', !!white); }
+function setSmile(v) { smile = v; const p = Math.round(v * 100); $('bar').style.width = p + '%'; $('pct').textContent = 'улыбка ' + p + '%'; }
+
+// ---------- Геопозиция ----------
 function takePos(lat, lng, acc) {
-  if (!pos || acc < pos.acc) pos = { lat: lat, lng: lng, acc: Math.round(acc || 9999) };
-  const good = pos.acc <= GOOD_ACC;
-  setGeo('Точность ' + pos.acc + ' м' + (good ? ' ✅' : ' — уточняем…'), good ? 'ok' : 'warn');
-  update();
+  if (!pos || acc < pos.acc) pos = { lat, lng, acc: Math.round(acc || 9999) };
+  $('geo').textContent = 'Точность ' + pos.acc + ' м' + (pos.acc <= GOOD_ACC ? ' ✅' : ' — уточняем…');
+  trySend();
 }
-
-// 1) Геопозиция: сначала через Telegram (LocationManager), иначе — браузер. Держим лучшую точку.
+function geoErr(t) { if (!pos) { $('geo').textContent = t; $('geo').className = 'err'; } }
 function startBrowserGeo() {
-  if (!navigator.geolocation) { setGeo('Геолокация недоступна на этом телефоне', 'err'); return; }
-  const id = navigator.geolocation.watchPosition(
-    p => takePos(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
-    e => { if (!pos) setGeo('Нет доступа к геолокации: включите её для Telegram и откройте чек-ин заново', 'err'); },
+  if (!navigator.geolocation) return geoErr('Геолокация недоступна на телефоне');
+  const id = navigator.geolocation.watchPosition(p => takePos(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+    () => geoErr('Нет доступа к геолокации: включите её для Telegram и откройте чек-ин заново'),
     { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
-  setTimeout(() => navigator.geolocation.clearWatch(id), WAIT_SEC * 1000 * 3);
+  setTimeout(() => navigator.geolocation.clearWatch(id), 60000);
 }
-function startGeo() {
+(function startGeo() {
   const lm = tg && tg.LocationManager;
   if (lm && typeof lm.init === 'function') {
     lm.init(() => {
-      if (!lm.isLocationAvailable) { startBrowserGeo(); return; }
-      const ask = n => lm.getLocation(d => {
-        if (!d) { if (!pos) setGeo('Разрешите доступ к геопозиции для бота и откройте чек-ин заново', 'err'); return; }
-        takePos(d.latitude, d.longitude, d.horizontal_accuracy || 9999);
+      if (!lm.isLocationAvailable) return startBrowserGeo();
+      const ask = n => lm.getLocation(g => {
+        if (!g) return geoErr('Разрешите доступ к геопозиции для бота и откройте чек-ин заново');
+        takePos(g.latitude, g.longitude, g.horizontal_accuracy || 9999);
         if (pos.acc > GOOD_ACC && n > 0) setTimeout(() => ask(n - 1), 3000);
       });
       ask(5);
     });
   } else startBrowserGeo();
-}
-startGeo();
+})();
 
-// 2) Фото: камера включается сразу (живой снимок). Если камера недоступна — системная камера по кнопке.
-let stream = null;
-function showLive() {
-  photo = null; $('preview').style.display = 'none'; $('cam').style.display = 'block';
-  $('shoot').textContent = '📸 Сфотографировать'; $('shoot').disabled = false; update();
-}
-async function startCam() {
-  try {
-    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
-    $('cam').srcObject = stream; $('camhint').style.display = 'none'; showLive();
-  } catch (e) {
-    $('camhint').textContent = 'Нажмите кнопку — откроется камера телефона.';
-    $('shoot').textContent = '📷 Открыть камеру'; $('shoot').disabled = false;
-    $('shoot').onclick = () => $('file').click();
-  }
-}
-function setPhoto(canvas) {
-  photo = canvas.toDataURL('image/jpeg', 0.75); photoTime = Date.now();
-  $('preview').src = photo; $('preview').style.display = 'block'; $('cam').style.display = 'none';
-  update();
-}
-$('shoot').onclick = () => {
-  if (!stream) return;
-  if (photo) { showLive(); return; }                // «Переснять»
+// ---------- Камера + улыбка ----------
+function snap() {
   const v = $('cam'), k = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
   const c = document.createElement('canvas');
   c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
-  c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+  const x = c.getContext('2d'); x.translate(c.width, 0); x.scale(-1, 1); x.drawImage(v, 0, 0, c.width, c.height);
   setPhoto(c);
-  $('shoot').textContent = '🔄 Переснять';
-};
-$('file').onchange = e => {
-  const f = e.target.files[0];
-  if (!f) return;
-  if (f.lastModified && Date.now() - f.lastModified > MAX_PHOTO_AGE) {
-    alert('Это старое фото. Сделайте новый снимок камерой.'); e.target.value = ''; return;
+}
+function setPhoto(c) {
+  photo = c.toDataURL('image/jpeg', 0.75); photoTime = Date.now();
+  $('shot').src = photo; $('shot').style.display = 'block';
+  $('frame').classList.add('hot'); $('camstate').textContent = 'Снимок';
+  setMsg('Отличная улыбка! Снимаем…', true); $('sub').textContent = 'Вот это улыбка — отправляем';
+  if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
+  $('btn').hidden = true;
+  trySend();
+}
+function retake() {
+  photo = null; hits = 0; $('shot').style.display = 'none'; $('frame').classList.remove('hot');
+  $('camstate').textContent = 'Камера'; $('sub').textContent = 'Улыбнитесь в камеру — и чек-ин готов';
+  setMsg('Улыбайся давай, иначе чек-ина не будет'); $('btn').hidden = true;
+  if (stream && detecting) loop(); else manualMode();
+}
+async function loop() {
+  if (photo || sending) return;
+  const v = $('cam');
+  try {
+    if (v.readyState >= 2) {
+      const r = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 })).withFaceExpressions();
+      if (!r) { setSmile(0); hits = 0; setMsg('Покажи лицо в рамке — и улыбайся'); }
+      else {
+        setSmile(r.expressions.happy || 0);
+        if (smile >= SMILE_MIN) { hits++; $('frame').classList.add('hot'); }
+        else { hits = 0; $('frame').classList.remove('hot'); setMsg('Улыбайся давай, иначе чек-ина не будет'); }
+        if (hits >= SMILE_HITS) return snap();
+      }
+    }
+  } catch (e) {}
+  setTimeout(loop, 200);
+}
+function manualMode() {
+  // Если распознавание не загрузилось — фото по кнопке
+  setMsg('Улыбнись и нажми кнопку');
+  $('btn').textContent = '📸 Сфотографировать'; $('btn').hidden = false;
+  $('btn').onclick = () => stream ? snap() : $('file').click();
+}
+async function startCam() {
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: { ideal: 960 } }, audio: false });
+    $('cam').srcObject = stream;
+  } catch (e) {
+    setMsg('Камера недоступна — нажмите кнопку'); $('btn').textContent = '📷 Открыть камеру'; $('btn').hidden = false;
+    $('btn').onclick = () => $('file').click(); return;
   }
+  setMsg('Загружаем распознавание улыбки…');
+  const fail = setTimeout(() => { if (!detecting) manualMode(); }, 20000);
+  try {
+    try { await faceapi.tf.setBackend('webgl'); } catch (e) {}
+    await faceapi.tf.ready();
+    await faceapi.nets.tinyFaceDetector.loadFromUri(MODELS);
+    await faceapi.nets.faceExpressionNet.loadFromUri(MODELS);
+    clearTimeout(fail); detecting = true;
+    if (!photo) { $('btn').hidden = true; setMsg('Улыбайся давай, иначе чек-ина не будет'); loop(); }
+  } catch (e) { clearTimeout(fail); if (!photo) manualMode(); }
+}
+$('file').onchange = e => {
+  const f = e.target.files[0]; if (!f) return;
+  if (f.lastModified && Date.now() - f.lastModified > MAX_PHOTO_AGE) { alert('Это старое фото. Сделайте новый снимок.'); e.target.value = ''; return; }
   const img = new Image();
   img.onload = () => {
-    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
-    const c = document.createElement('canvas');
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas');
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    setPhoto(c); URL.revokeObjectURL(img.src);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); setPhoto(c); URL.revokeObjectURL(img.src);
   };
   img.src = URL.createObjectURL(f);
 };
 startCam();
 
-// 3) Отправка
-$('send').onclick = async () => {
-  if (!API) { $('result').innerHTML = '<span class="err">Не настроен адрес сервера</span>'; return; }
-  sent = true; update();
-  $('result').textContent = '⏳ Отправляем…';
+// ---------- Отправка (автоматически: фото + геопозиция) ----------
+async function trySend() {
+  if (!photo || sending) return;
+  if (!pos) { setMsg('Фото есть! Ждём геопозицию…', true); return; }
+  if (!API) { setMsg('Не настроен адрес сервера'); return; }
+  sending = true;
   try {
     const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ initData: tg ? tg.initData : '', lat: pos.lat, lng: pos.lng, acc: pos.acc, photo: photo, photoTime: photoTime }) });
+      body: JSON.stringify({ initData: tg ? tg.initData : '', lat: pos.lat, lng: pos.lng, acc: pos.acc, photo, photoTime, smile: Math.round(smile * 100) }) });
     const j = await r.json();
-    if (j.ok) {
-      $('result').innerHTML = (j.far ? '<span class="warn">⚠️ Чек-ин засчитан, но далеко от магазина</span>' : '<span class="ok">✅ Чек-ин засчитан</span>') +
-        '<div class="muted">' + j.store + ' · ' + j.time + ' · ' + j.dist + '</div>';
-      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-      if (stream) stream.getTracks().forEach(t => t.stop());
-      setTimeout(() => tg && tg.close(), 2500);
-    } else {
-      $('result').innerHTML = '<span class="err">' + (j.error || 'Ошибка') + '</span>';
-      sent = false; update();
-    }
+    if (!j.ok) throw new Error(j.error || 'Ошибка');
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    $('main').style.display = 'none'; $('done').style.display = 'flex';
+    $('dtitle').textContent = j.far ? 'Засчитан, но далеко от магазина' : 'Чек-ин засчитан';
+    $('dsub').textContent = 'Хорошего дня' + (name ? ', ' + name : '') + '!';
+    $('dinfo').innerHTML = '<b>' + (j.store || '') + '</b><span>Пришли в ' + (j.time || '') + '</span><span>До магазина ' + (j.dist || '') + '</span>' +
+      (smile ? '<span style="color:#FF9A3C;font-weight:800">Улыбка ' + Math.round(smile * 100) + '%</span>' : '');
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+    setTimeout(() => tg && tg.close(), 3500);
   } catch (err) {
-    $('result').innerHTML = '<span class="err">Нет связи с сервером, попробуйте ещё раз</span>';
-    sent = false; update();
+    sending = false;
+    setMsg(err.message && err.message !== 'Failed to fetch' ? err.message : 'Нет связи с сервером, попробуйте ещё раз');
+    $('btn').textContent = '🔄 Переснять'; $('btn').hidden = false; $('btn').onclick = retake;
   }
-};
+}
 </script>
 </body>
 </html>
