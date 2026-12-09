@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Чек-ін</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  :root { --bg: var(--tg-theme-bg-color, #fff); --tx: var(--tg-theme-text-color, #111); --hint: var(--tg-theme-hint-color, #888);
+          --btn: var(--tg-theme-button-color, #2481cc); --btntx: var(--tg-theme-button-text-color, #fff); --card: var(--tg-theme-secondary-bg-color, #f2f3f5); }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 16px; font: 16px/1.4 -apple-system, system-ui, Roboto, Arial, sans-serif; background: var(--bg); color: var(--tx); }
+  h1 { font-size: 20px; margin: 4px 0 14px; }
+  .step { background: var(--card); border-radius: 14px; padding: 14px; margin-bottom: 12px; }
+  .step b { display: block; margin-bottom: 4px; }
+  .muted { color: var(--hint); font-size: 14px; }
+  .ok { color: #1a9a4b; } .warn { color: #d97706; } .err { color: #d93025; }
+  button { width: 100%; border: 0; border-radius: 12px; padding: 14px; font-size: 17px; font-weight: 600; background: var(--btn); color: var(--btntx); }
+  button:disabled { opacity: .45; }
+  #preview { width: 100%; border-radius: 12px; margin-top: 10px; display: none; }
+  #result { text-align: center; font-size: 18px; margin-top: 8px; }
+</style>
+</head>
+<body>
+<h1>📸 Чек-ин</h1>
+
+<div class="step">
+  <b>1. Местоположение</b>
+  <div id="geo" class="muted">Определяем…</div>
+</div>
+
+<div class="step">
+  <b>2. Фото с места</b>
+  <div class="muted">Сделайте снимок камерой — из галереи нельзя.</div>
+  <input id="file" type="file" accept="image/*" capture="environment" hidden>
+  <button id="shoot" style="margin-top:10px" disabled>📷 Сделать фото</button>
+  <img id="preview" alt="">
+</div>
+
+<button id="send" disabled>Отправить чек-ин</button>
+<div id="result"></div>
+
+<script>
+const tg = window.Telegram && Telegram.WebApp;
+const API = new URLSearchParams(location.search).get('api');
+const GOOD_ACC = 50, WAIT_SEC = 20, MAX_PHOTO_AGE = 3 * 60 * 1000;
+let pos = null, photo = null, photoTime = 0, sent = false;
+const $ = id => document.getElementById(id);
+
+if (tg) { tg.ready(); tg.expand(); }
+
+function setGeo(text, cls) { const g = $('geo'); g.textContent = text; g.className = cls || 'muted'; }
+function update() {
+  $('shoot').disabled = !pos;
+  $('send').disabled = !(pos && photo) || sent;
+}
+function takePos(lat, lng, acc) {
+  if (!pos || acc < pos.acc) pos = { lat: lat, lng: lng, acc: Math.round(acc || 9999) };
+  const good = pos.acc <= GOOD_ACC;
+  setGeo('Точность ' + pos.acc + ' м' + (good ? ' ✅' : ' — уточняем…'), good ? 'ok' : 'warn');
+  update();
+}
+
+// 1) Геопозиция: сначала через Telegram (LocationManager), иначе — браузер. Держим лучшую точку.
+function startBrowserGeo() {
+  if (!navigator.geolocation) { setGeo('Геолокация недоступна на этом телефоне', 'err'); return; }
+  const id = navigator.geolocation.watchPosition(
+    p => takePos(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+    e => { if (!pos) setGeo('Нет доступа к геолокации: включите её для Telegram и откройте чек-ин заново', 'err'); },
+    { enableHighAccuracy: true, maximumAge: 0, timeout: 30000 });
+  setTimeout(() => navigator.geolocation.clearWatch(id), WAIT_SEC * 1000 * 3);
+}
+function startGeo() {
+  const lm = tg && tg.LocationManager;
+  if (lm && typeof lm.init === 'function') {
+    lm.init(() => {
+      if (!lm.isLocationAvailable) { startBrowserGeo(); return; }
+      const ask = n => lm.getLocation(d => {
+        if (!d) { if (!pos) setGeo('Разрешите доступ к геопозиции для бота и откройте чек-ин заново', 'err'); return; }
+        takePos(d.latitude, d.longitude, d.horizontal_accuracy || 9999);
+        if (pos.acc > GOOD_ACC && n > 0) setTimeout(() => ask(n - 1), 3000);
+      });
+      ask(5);
+    });
+  } else startBrowserGeo();
+}
+startGeo();
+
+// 2) Фото: только свежий снимок камеры, сжимаем до 1280 px
+$('shoot').onclick = () => $('file').click();
+$('file').onchange = e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  if (f.lastModified && Date.now() - f.lastModified > MAX_PHOTO_AGE) {
+    alert('Это старое фото. Сделайте новый снимок камерой.');
+    e.target.value = ''; return;
+  }
+  photoTime = f.lastModified || Date.now();
+  const img = new Image();
+  img.onload = () => {
+    const k = Math.min(1, 1280 / Math.max(img.width, img.height));
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    photo = c.toDataURL('image/jpeg', 0.75);
+    $('preview').src = photo; $('preview').style.display = 'block';
+    URL.revokeObjectURL(img.src);
+    update();
+  };
+  img.src = URL.createObjectURL(f);
+};
+
+// 3) Отправка
+$('send').onclick = async () => {
+  if (!API) { $('result').innerHTML = '<span class="err">Не настроен адрес сервера</span>'; return; }
+  sent = true; update();
+  $('result').textContent = '⏳ Отправляем…';
+  try {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ initData: tg ? tg.initData : '', lat: pos.lat, lng: pos.lng, acc: pos.acc, photo: photo, photoTime: photoTime }) });
+    const j = await r.json();
+    if (j.ok) {
+      $('result').innerHTML = (j.far ? '<span class="warn">⚠️ Чек-ин засчитан, но далеко от магазина</span>' : '<span class="ok">✅ Чек-ин засчитан</span>') +
+        '<div class="muted">' + j.store + ' · ' + j.time + ' · ' + j.dist + '</div>';
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+      setTimeout(() => tg && tg.close(), 2500);
+    } else {
+      $('result').innerHTML = '<span class="err">' + (j.error || 'Ошибка') + '</span>';
+      sent = false; update();
+    }
+  } catch (err) {
+    $('result').innerHTML = '<span class="err">Нет связи с сервером, попробуйте ещё раз</span>';
+    sent = false; update();
+  }
+};
+</script>
+</body>
+</html>
