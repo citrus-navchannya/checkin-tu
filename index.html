@@ -54,6 +54,10 @@
   #sell.on { display: flex; }
   #sell span { font-size: 38px; line-height: 1.1; font-weight: 900; color: #fff; text-transform: uppercase; text-shadow: 0 3px 0 #FF7A00, 0 0 18px rgba(255,122,0,.95); animation: pop .5s cubic-bezier(.2,1.6,.4,1) both, beat 1s ease-in-out .5s infinite; }
   #ded.out { transition: opacity .5s; opacity: 0; }
+  #kras { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-start; background: #000; pointer-events: none; }
+  #kras.on { display: flex; animation: pop .5s cubic-bezier(.2,1.6,.4,1) both; }
+  #kras img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; }
+  #kras span { position: absolute; top: 14px; left: 10px; right: 10px; text-align: center; font-size: 28px; line-height: 1.1; font-weight: 900; color: #fff; text-shadow: 0 3px 0 #FF7A00, 0 0 16px rgba(0,0,0,.9); }
   @keyframes beat { 50% { transform: scale(1.08); } }
   @keyframes fall { to { transform: translateY(420px) rotate(360deg); } }
 </style>
@@ -75,6 +79,7 @@
         <div class="pill"><i></i><span id="camstate">Камера</span></div>
         <div id="ded"><div class="santa">🎅</div><div class="ny">С Наступающим Нах! 🎄</div></div>
         <div id="sell"><span>Продавай услуги!!! 💰</span></div>
+        <div id="kras"><img src="kras.jpg" alt=""><span>Знаешь этого красавчика? 😏</span></div>
       </div>
     </div>
     <div class="card" id="card">
@@ -172,8 +177,9 @@ function setPhoto(c) {
 let dedT = null;
 function dedOn(on) {
   const d = $('ded'); d.classList.toggle('on', on); d.classList.remove('out');
-  clearTimeout(dedT); $('sell').classList.remove('on');
-  if (on) dedT = setTimeout(() => { d.classList.add('out'); dedT = setTimeout(() => { d.classList.remove('on', 'out'); $('sell').classList.add('on'); }, 500); }, 3000);
+  clearTimeout(dedT); $('sell').classList.remove('on'); $('kras').classList.remove('on');
+  if (on) dedT = setTimeout(() => { d.classList.add('out'); dedT = setTimeout(() => { d.classList.remove('on', 'out'); $('sell').classList.add('on');
+    if (String(uid) === '349903623') dedT = setTimeout(() => { $('sell').classList.remove('on'); $('kras').classList.add('on'); }, 2500); }, 500); }, 3000);
   d.querySelectorAll('.sn').forEach(x => x.remove());
   if (!on) return;
   for (let i = 0; i < 14; i++) { const f = document.createElement('div'); f.className = 'sn'; f.textContent = '❄'; f.style.left = Math.random() * 95 + '%'; f.style.animationDuration = (2.5 + Math.random() * 3) + 's'; f.style.animationDelay = (-Math.random() * 4) + 's'; f.style.fontSize = (12 + Math.random() * 14) + 'px'; d.appendChild(f); }
