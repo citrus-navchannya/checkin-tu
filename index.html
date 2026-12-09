@@ -149,7 +149,7 @@ function setPhoto(c) {
   photo = c.toDataURL('image/jpeg', 0.75); photoTime = Date.now();
   $('shot').src = photo; $('shot').style.display = 'block';
   $('frame').classList.add('hot'); $('camstate').textContent = 'Снимок';
-  setMsg('Отличная улыбка! Фото готово', true); $('sub').textContent = 'Вот это улыбка — жми «Отправить»';
+  setMsg('Отличная улыбка!Теперь покажи Член!', true); $('sub').textContent = 'Вот это улыбка — жми «Отправить»';
   if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred('medium');
   showSend();
 }
