@@ -86,7 +86,7 @@
 <script>
 const tg = window.Telegram && Telegram.WebApp;
 const API = new URLSearchParams(location.search).get('api');
-const GOOD_ACC = 50, SMILE_MIN = 0.7, SMILE_HITS = 3, MAX_PHOTO_AGE = 3 * 60 * 1000;
+const GOOD_ACC = 50, SMILE_MIN = 0.15, SMILE_HITS = 3, MAX_PHOTO_AGE = 3 * 60 * 1000;
 const MODELS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model/';
 // Личные приветствия по Telegram ID
 const NICK = { 6013894304: 'Старый', 319988864: 'Сладкий', 349903623: 'Алешка', 358932612: 'Седой', 196799712: 'Олег' };
@@ -162,7 +162,7 @@ async function loop() {
   const v = $('cam');
   try {
     if (v.readyState >= 2) {
-      const r = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.4 })).withFaceExpressions();
+      const r = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 })).withFaceExpressions();
       if (!r) { setSmile(0); hits = 0; setMsg('Покажи лицо в рамке — и улыбайся'); }
       else {
         setSmile(r.expressions.happy || 0);
