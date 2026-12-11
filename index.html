@@ -43,10 +43,15 @@
   .check { width: 96px; height: 96px; border-radius: 50%; background: #FF7A00; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; }
   .info { display: flex; flex-direction: column; gap: 6px; font-size: 17px; text-align: left; width: 100%; }
   .err { color: #FFB4A8; }
-  #ded { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 14px; background: linear-gradient(180deg, rgba(0,0,0,0) 35%, rgba(0,0,0,.55)); pointer-events: none; overflow: hidden; }
-  #ded.on { display: flex; }
-  #ded .santa { font-size: 110px; line-height: 1; animation: pop .6s cubic-bezier(.2,1.6,.4,1) both, wob 1.2s ease-in-out .6s infinite alternate; }
-  #ded .ny { margin-top: 6px; font-size: 26px; font-weight: 900; color: #fff; text-align: center; text-shadow: 0 2px 0 #FF7A00, 0 0 14px rgba(255,122,0,.9); animation: pop .6s .25s cubic-bezier(.2,1.6,.4,1) both; }
+  #ded { position: absolute; inset: 0; display: none; pointer-events: none; overflow: hidden; }
+  #ded.on { display: block; }
+  #ded .santa { position: absolute; right: 8px; bottom: 10px; display: flex; align-items: flex-end; animation: pop .6s cubic-bezier(.2,1.6,.4,1) both; }
+  #ded .santa span { display: inline-block; line-height: 1; }
+  #ded .santa .m1 { font-size: 36px; margin-right: -6px; transform: rotate(-12deg); }
+  #ded .santa .m2 { font-size: 36px; margin-left: -6px; transform: rotate(14deg); }
+  #ded .santa .b { font-size: 62px; animation: wobb 1.2s ease-in-out .6s infinite alternate; }
+  @keyframes wobb { from { transform: rotate(-26deg); } to { transform: rotate(-10deg); } }
+  #ded .ny { position: absolute; left: 12px; right: 136px; bottom: 16px; background: rgba(0,0,0,.6); border: 2px solid #fff; border-radius: 18px; padding: 10px 14px; font-size: 20px; line-height: 1.15; font-weight: 900; color: #fff; text-shadow: 0 2px 0 #FF7A00; animation: pop .6s .25s cubic-bezier(.2,1.6,.4,1) both; }
   #ded .sn { position: absolute; top: -20px; color: #fff; font-size: 18px; animation: fall linear infinite; }
   @keyframes pop { from { transform: translateY(120%) scale(.3); opacity: 0; } to { transform: none; opacity: 1; } }
   @keyframes wob { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
@@ -78,7 +83,7 @@
         <img id="shot" alt="">
         <div class="oval"></div>
         <div class="pill"><i></i><span id="camstate">Камера</span></div>
-        <div id="ded"><div class="santa">🍌</div><div class="ny">Хочешь Сладкий? 😏</div></div>
+        <div id="ded"><div class="santa"><span class="m1">🍊</span><span class="b">🍌</span><span class="m2">🍊</span></div><div class="ny">Хочешь Сладкий? 😏</div></div>
         <div id="sell"><span>Продавай услуги!!! 💰</span></div>
         <div id="kras"><img src="kras.jpg" alt=""><span>Знаешь этого красавчика? 😏</span></div>
       </div>
