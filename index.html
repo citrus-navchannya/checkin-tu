@@ -43,6 +43,8 @@
   .check { width: 96px; height: 96px; border-radius: 50%; background: #FF7A00; border: 3px solid #fff; display: flex; align-items: center; justify-content: center; }
   .info { display: flex; flex-direction: column; gap: 6px; font-size: 17px; text-align: left; width: 100%; }
   .err { color: #FFB4A8; }
+  #card.sereda:not(.white) .msg { animation: shake .7s ease-in-out infinite; }
+  @keyframes shake { 0%,100% { transform: translateX(0) rotate(0); } 20% { transform: translateX(-4px) rotate(-1deg); } 40% { transform: translateX(4px) rotate(1deg); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
   #ded { position: absolute; inset: 0; display: none; pointer-events: none; overflow: hidden; }
   #ded.on { display: block; }
   #ded .santa { position: absolute; right: 8px; bottom: 10px; display: flex; align-items: flex-end; animation: pop .6s cubic-bezier(.2,1.6,.4,1) both; }
@@ -128,6 +130,9 @@ const uid = (u && u.id) || UID;
 const name = NICK[uid] || (u && u.first_name) || '';
 // Порог улыбки — у всех одинаковый (SMILE_MIN = 15%)
 const SMILE_NEED = SMILE_MIN;
+// Особая надпись для Середы, пока нет улыбки
+const IS_SEREDA = String(uid) === '319988864';
+const NOSMILE = IS_SEREDA ? 'Не улыбнёшься — к тебе вернётся жена! 😱💍' : 'Улыбайся давай, иначе чек-ина не будет';
 $('hello').textContent = hi + (name ? ', ' + name : '') + '!';
 const d = new Date(), dn = ['вс','пн','вт','ср','чт','пт','сб'][d.getDay()], p2 = n => String(n).padStart(2, '0');
 $('now').textContent = dn + ', ' + p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + ' · ' + p2(d.getHours()) + ':' + p2(d.getMinutes());
@@ -199,7 +204,7 @@ function retake() {
   dedOn(false);
   photo = null; hits = 0; $('shot').style.display = 'none'; $('frame').classList.remove('hot');
   $('camstate').textContent = 'Камера'; $('sub').textContent = 'Улыбнитесь в камеру — и чек-ин готов';
-  setMsg('Улыбайся давай, иначе чек-ина не будет'); $('btn').hidden = true; $('btn2').hidden = true; setSmile(0);
+  setMsg(NOSMILE); $('btn').hidden = true; $('btn2').hidden = true; setSmile(0);
   if (stream && detecting) loop(); else manualMode();
 }
 async function loop() {
@@ -212,7 +217,7 @@ async function loop() {
       else {
         setSmile(r.expressions.happy || 0);
         if (smile >= SMILE_NEED) { hits++; $('frame').classList.add('hot'); }
-        else { hits = 0; $('frame').classList.remove('hot'); setMsg('Улыбайся давай, иначе чек-ина не будет'); }
+        else { hits = 0; $('frame').classList.remove('hot'); setMsg(NOSMILE); }
         if (hits >= SMILE_HITS) return snap();
       }
     }
@@ -241,7 +246,7 @@ async function startCam() {
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODELS);
     await faceapi.nets.faceExpressionNet.loadFromUri(MODELS);
     clearTimeout(fail); detecting = true;
-    if (!photo) { $('btn').hidden = true; setMsg('Улыбайся давай, иначе чек-ина не будет'); loop(); }
+    if (!photo) { $('btn').hidden = true; setMsg(NOSMILE); loop(); }
   } catch (e) { clearTimeout(fail); if (!photo) manualMode(); }
 }
 $('file').onchange = e => {
@@ -257,6 +262,7 @@ $('file').onchange = e => {
 };
 startCam();
 $('btn2').onclick = retake;
+if (IS_SEREDA) $('card').classList.add('sereda');
 
 // ---------- Отправка (автоматически: фото + геопозиция) ----------
 async function trySend() {
