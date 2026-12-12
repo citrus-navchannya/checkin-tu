@@ -143,7 +143,7 @@ const ST_HAPPY = 0.3, ST_NEG = 0.15, ST_LIFT = 0.005;   // радость ≥50%
 let lastWhy = '';
 // «Весёлая улыбка» (улыбка глазами): пока в тесте только у Олега.
 // Сначала запоминаем обычный разрез глаз (лицо серьёзное), потом при улыбке глаза должны прищуриться.
-const DUCH = DEBUG, ST_EYE = 0.92;
+const DUCH = false, ST_EYE = 0.92;   // проверка глаз с калибровкой выключена — улыбка засчитывается сразу
 let eyeBase = 0; const eyeBuf = [];
 function smileCheck(r) {
   const e = r.expressions, happy = e.happy || 0;
