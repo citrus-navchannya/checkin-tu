@@ -230,69 +230,67 @@ function setPhoto(c) {
 }
 
 // Майонез на весь экран в момент снимка — кроме овала с лицом
+let mayoT = [];
 function mayoOn(on) {
+  mayoT.forEach(clearTimeout); mayoT = [];
   const old = $('mayo'); if (old) old.remove();
   if (!on) return;
-  const W = innerWidth, H = innerHeight, o = document.querySelector('.oval').getBoundingClientRect();
-  const cx = o.left + o.width / 2, cy = o.top + o.height / 2, rx = o.width / 2 + 8, ry = o.height / 2 + 8;
+  const NS = 'http://www.w3.org/2000/svg', W = innerWidth, H = innerHeight, K = Math.min(W / 300, 1.4), o = document.querySelector('.oval').getBoundingClientRect();
+  const OV = { cx: o.left + o.width / 2, cy: o.top + o.height / 2, rx: o.width / 2 + 10, ry: o.height / 2 + 10 };
   const rnd = (a, b) => a + Math.random() * (b - a), f = v => v.toFixed(1);
-  // гладкая замкнутая кривая через точки (Catmull-Rom → кубические Безье)
-  const smooth = P => {
-    const N = P.length; let d = 'M' + f(P[0][0]) + ' ' + f(P[0][1]);
-    for (let i = 0; i < N; i++) {
-      const p0 = P[(i - 1 + N) % N], p1 = P[i], p2 = P[(i + 1) % N], p3 = P[(i + 2) % N];
-      d += 'C' + f(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + f(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
-    }
-    return d + 'Z';
-  };
-  let g = '', hl = '', n = 0;
-  for (let t = 0; t < 700 && n < 20; t++) {
-    const r = rnd(16, 44), x = rnd(0, W), y = rnd(0, H);
-    if (((x - cx) / (rx + r * 2)) ** 2 + ((y + r * 0.8 - cy) / (ry + r * 2.4)) ** 2 < 1) continue;   // лицо не трогаем
-    // контур кляксы: несколько «волн» разной частоты + брызги-пальцы
-    const ph = [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)], A = [rnd(0.08, 0.18), rnd(0.05, 0.1), rnd(0.02, 0.05)];
-    const fingers = []; for (let k = 0, m = 3 + Math.floor(Math.random() * 4); k < m; k++) fingers.push([rnd(0, 6.283), rnd(0.2, 0.55)]);
-    const P = [], K = 40;
-    for (let k = 0; k < K; k++) {
-      const an = k / K * 6.283;
-      let rr = 1 + A[0] * Math.sin(3 * an + ph[0]) + A[1] * Math.sin(5 * an + ph[1]) + A[2] * Math.sin(11 * an + ph[2]);
-      fingers.forEach(([fa, fl]) => { let d = Math.abs(an - fa); d = Math.min(d, 6.283 - d); if (d < 0.3) rr += fl * Math.cos(d / 0.3 * 1.5708) ** 2; });
-      P.push([x + Math.cos(an) * r * rr, y + Math.sin(an) * r * rr * 0.92]);
-    }
-    let p = '<path d="' + smooth(P) + '"/>';
-    // капли на кончиках пальцев и вокруг — вытянуты по направлению разлёта
-    fingers.forEach(([fa, fl]) => {
-      if (Math.random() < 0.7) { const d = r * (1 + fl + rnd(0.25, 0.6)), s = r * rnd(0.07, 0.14);
-        p += '<ellipse cx="' + f(x + Math.cos(fa) * d) + '" cy="' + f(y + Math.sin(fa) * d * 0.92) + '" rx="' + f(s * rnd(1.3, 1.9)) + '" ry="' + f(s) + '" transform="rotate(' + f(fa * 57.3) + ' ' + f(x + Math.cos(fa) * d) + ' ' + f(y + Math.sin(fa) * d * 0.92) + ')"/>'; }
+  const inFace = (x, y, m) => ((x - OV.cx) / (OV.rx + m)) ** 2 + ((y - OV.cy) / (OV.ry + m)) ** 2 < 1;
+  // одна струя по фото-образцу: густые глянцевые капли-«запятые», полупрозрачный след, тонкие нити, мелкие брызги
+  const streak = (sx, sy, ang, L, sc) => {
+    const ux = Math.cos(ang), uy = Math.sin(ang), nx = -uy, ny = ux, P = (t, q) => [sx + ux * L * t + nx * q, sy + uy * L * t + ny * q];
+    let h = '';
+    const wmax = rnd(3, 6) * sc, N = 16, Lp = [], Rp = [];
+    for (let i = 0; i <= N; i++) { const t = i / N, w = wmax * Math.pow(t, 1.2) * (0.7 + 0.3 * Math.sin(t * 9 + sc)); Lp.push(P(t, w)); Rp.push(P(t, -w)); }
+    let d = 'M' + f(Lp[0][0]) + ' ' + f(Lp[0][1]); Lp.forEach(p => d += 'L' + f(p[0]) + ' ' + f(p[1])); Rp.reverse().forEach(p => d += 'L' + f(p[0]) + ' ' + f(p[1]));
+    h += '<path d="' + d + 'Z" fill="#F3E6B8" opacity=".6" filter="url(#msoft)"/>';
+    for (let k = 0, m = 4 + Math.floor(rnd(0, 4)); k < m; k++) { const q = rnd(-wmax * 1.8, wmax * 1.8), p1 = P(rnd(-.05, .25), q), p2 = P(rnd(.6, 1.05), q + rnd(-4, 4)), pc = P(rnd(.3, .5), q + rnd(-5, 5));
+      h += '<path d="M' + f(p1[0]) + ' ' + f(p1[1]) + 'Q' + f(pc[0]) + ' ' + f(pc[1]) + ' ' + f(p2[0]) + ' ' + f(p2[1]) + '" stroke="#FFF9E8" stroke-width="' + f(rnd(.5, 1.5) * K) + '" opacity="' + f(rnd(.25, .55)) + '" fill="none" stroke-linecap="round"/>'; }
+    const blobs = []; for (let k = 0, m = 2 + Math.floor(rnd(0, 3)); k < m; k++) blobs.push(rnd(.3, .9)); blobs.sort(); blobs.push(1);
+    blobs.forEach((t, i) => {
+      const r = (i === blobs.length - 1 ? rnd(12, 20) : rnd(6, 12)) * sc, c = P(t, rnd(-2, 2)), deg = ang * 57.3, rx = r * rnd(1.25, 1.8);
+      h += '<g transform="translate(' + f(c[0]) + ' ' + f(c[1]) + ') rotate(' + f(deg) + ')"><path d="M' + f(-rx * 1.9) + ' 0 C' + f(-rx) + ' ' + f(-r * .35) + ' ' + f(-rx * .8) + ' ' + f(-r) + ' 0 ' + f(-r) + ' C' + f(rx * .75) + ' ' + f(-r) + ' ' + f(rx) + ' ' + f(-r * .55) + ' ' + f(rx) + ' 0 C' + f(rx) + ' ' + f(r * .6) + ' ' + f(rx * .7) + ' ' + f(r) + ' 0 ' + f(r) + ' C' + f(-rx * .8) + ' ' + f(r) + ' ' + f(-rx) + ' ' + f(r * .35) + ' ' + f(-rx * 1.9) + ' 0Z" fill="url(#mbl)"/></g>' +
+        '<ellipse cx="' + f(c[0] - r * .35) + '" cy="' + f(c[1] - r * .45) + '" rx="' + f(r * .42) + '" ry="' + f(r * .2) + '" fill="#FFFFFF" opacity=".75" transform="rotate(' + f(deg) + ' ' + f(c[0] - r * .35) + ' ' + f(c[1] - r * .45) + ')"/>' +
+        '<circle cx="' + f(c[0] - r * .12) + '" cy="' + f(c[1] - r * .62) + '" r="' + f(Math.max(r * .08, .8)) + '" fill="#FFFFFF"/>';
     });
-    for (let k = 0, m = 2 + Math.floor(Math.random() * 4); k < m; k++) { const an = rnd(0, 6.283), d = r * rnd(1.4, 2.3), s = r * rnd(0.03, 0.09);
-      p += '<circle cx="' + f(x + Math.cos(an) * d) + '" cy="' + f(y + Math.sin(an) * d) + '" r="' + f(s) + '"/>'; }
-    // потёки: сужаются книзу и заканчиваются тяжёлой каплей
-    for (let k = 0, m = Math.floor(rnd(0, 3)); k < m; k++) {
-      const dx = x + rnd(-0.5, 0.5) * r, w = r * rnd(0.18, 0.32), L = r * rnd(0.8, 2), y0 = y + r * 0.55;
-      p += '<path class="dr" style="animation-delay:' + f(rnd(0.4, 1.2)) + 's" d="M' + f(dx - w / 2) + ' ' + f(y0 - w) + 'C' + f(dx - w * 0.45) + ' ' + f(y0 + L * 0.4) + ' ' + f(dx - w * 0.2) + ' ' + f(y0 + L * 0.7) + ' ' + f(dx - w * 0.3) + ' ' + f(y0 + L) +
-        'A' + f(w * 0.5) + ' ' + f(w * 0.58) + ' 0 1 0 ' + f(dx + w * 0.3) + ' ' + f(y0 + L) + 'C' + f(dx + w * 0.2) + ' ' + f(y0 + L * 0.7) + ' ' + f(dx + w * 0.45) + ' ' + f(y0 + L * 0.4) + ' ' + f(dx + w / 2) + ' ' + f(y0 - w) + 'Z"/>';
-      hl += '<ellipse cx="' + f(dx - w * 0.12) + '" cy="' + f(y0 + L - w * 0.1) + '" rx="' + f(w * 0.12) + '" ry="' + f(w * 0.2) + '"/>';
-    }
-    // блики: мягкое пятно и точка сверху-слева
-    hl += '<ellipse cx="' + f(x - r * 0.32) + '" cy="' + f(y - r * 0.38) + '" rx="' + f(r * 0.28) + '" ry="' + f(r * 0.14) + '" transform="rotate(-25 ' + f(x - r * 0.32) + ' ' + f(y - r * 0.38) + ')" opacity="0.55"/>' +
-      '<circle cx="' + f(x - r * 0.12) + '" cy="' + f(y - r * 0.5) + '" r="' + f(r * 0.06) + '"/>';
-    g += '<g class="d"><g class="s" style="animation-delay:' + f(n * 0.03) + 's">' + p + '</g></g>'; n++;
-  }
+    for (let k = 0, m = 12 + Math.floor(rnd(0, 12)); k < m; k++) { const t = rnd(-.15, 1.3), q = rnd(-30, 30) * sc * (0.4 + t * .6), p = P(t, q), r = rnd(1, 4.5) * K * (Math.random() < .2 ? 1.7 : 1);
+      if (inFace(p[0], p[1], r)) continue;   // на лицо не попадаем
+      h += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + f(r) + '" fill="url(#mdg)"/>'; if (r > 2.2) h += '<circle cx="' + f(p[0] - r * .3) + '" cy="' + f(p[1] - r * .35) + '" r="' + f(r * .25) + '" fill="#fff"/>'; }
+    return h;
+  };
   const m = document.createElement('div'); m.id = 'mayo';
   m.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs>' +
-    '<radialGradient id="mg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFEF6"/><stop offset=".55" stop-color="#FFF5D8"/><stop offset=".85" stop-color="#F6E6B4"/><stop offset="1" stop-color="#E7D296"/></radialGradient>' +
-    '<filter id="mf" x="-30%" y="-30%" width="160%" height="170%">' +
-      '<feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>' +
-      '<feSpecularLighting in="b" surfaceScale="6" specularConstant="0.9" specularExponent="28" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="48"/></feSpecularLighting>' +
-      '<feComposite in="sp" in2="SourceAlpha" operator="in" result="spec"/>' +
-      '<feOffset in="b" dx="1.5" dy="3" result="o"/><feFlood flood-color="#6B5A22" flood-opacity="0.38"/><feComposite in2="o" operator="in" result="sh"/>' +
-      '<feMorphology in="SourceAlpha" operator="erode" radius="2" result="er"/><feGaussianBlur in="er" stdDeviation="3" result="eb"/>' +
-      '<feComposite in="SourceAlpha" in2="eb" operator="out" result="rim"/><feFlood flood-color="#C9B26A" flood-opacity="0.45"/><feComposite in2="rim" operator="in" result="edge"/>' +
-      '<feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/><feMergeNode in="edge"/><feMergeNode in="spec"/></feMerge></filter></defs>' +
-    '<g fill="url(#mg)" filter="url(#mf)">' + g + '</g><g fill="#FFFFFF" opacity="0.9">' + hl + '</g></svg>';
+    '<radialGradient id="mbl" cx="38%" cy="32%" r="75%"><stop offset="0" stop-color="#FFFDF0"/><stop offset=".35" stop-color="#FBF0C8"/><stop offset=".75" stop-color="#EAD796"/><stop offset="1" stop-color="#BFA75E"/></radialGradient>' +
+    '<radialGradient id="mdg" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".6" stop-color="#F4EBCB"/><stop offset="1" stop-color="#BBA972"/></radialGradient>' +
+    '<linearGradient id="mtb" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F7F2E4"/><stop offset=".5" stop-color="#FFFFFF"/><stop offset="1" stop-color="#D9D2BD"/></linearGradient>' +
+    '<filter id="msoft"><feGaussianBlur stdDeviation=".7"/></filter></defs><g id="mfx"></g>' +
+    '<g id="mtube" style="transform-origin:0 0;transition:transform .45s cubic-bezier(.2,.9,.3,1)"><g id="mtb2" style="transform-origin:45px 0;transition:transform .09s">' +
+    '<path d="M0 -16 L70 -20 Q78 -20 78 -12 L78 12 Q78 20 70 20 L0 16 Z" fill="url(#mtb)" stroke="#BDB49A"/>' +
+    '<rect x="18" y="-9" width="36" height="18" rx="3" fill="#E8B10C"/><text x="36" y="4" font-size="8" font-weight="800" fill="#4A3300" text-anchor="middle" font-family="Inter,system-ui,sans-serif">MAYO</text>' +
+    '<path d="M78 -12 L90 -14 L90 14 L78 12 Z" fill="#CFC6AE"/><path d="M0 -8 L-14 -5 L-14 5 L0 8 Z" fill="#E33B2E"/><rect x="-20" y="-3" width="7" height="6" rx="2" fill="#E33B2E"/></g></g></svg>';
   document.body.appendChild(m);
+  const fx = m.querySelector('#mfx'), tube = m.querySelector('#mtube'), tb = m.querySelector('#mtb2');
+  // тюбик выезжает из левого нижнего угла носиком вверх-вправо — по направлению струй
+  const base = rnd(-0.75, -0.45), tdeg = base * 57.3 + 180, tx = 34 * K, ty = H - 40 * K;
+  const place = (x, y) => { tube.style.transform = 'translate(' + f(x) + 'px,' + f(y) + 'px) rotate(' + f(tdeg) + 'deg) scale(' + f(K) + ')'; };
+  place(-140 * K, H + 80 * K); tube.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => place(tx, ty)));
+  const list = []; let n = 0, tries = 0;
+  while (n < 16 && tries < 900) { tries++;
+    const L = rnd(90, 190) * K, sc = rnd(1.1, 1.7) * K, ang = base + rnd(-.18, .18), sx = rnd(-50, 290) * K, sy = rnd(80 * K, H + 60 * K), ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L;
+    let hit = false; for (let k = 0; k <= 8; k++) { const q = k / 8; if (inFace(sx + (ex - sx) * q, sy + (ey - sy) * q, 22 * sc)) { hit = true; break; } }
+    if (!hit) { list.push([sx, sy, ang, L, sc]); n++; } }
+  list.forEach((s, i) => mayoT.push(setTimeout(() => {
+    tb.style.transform = 'scale(.8,1.2)'; mayoT.push(setTimeout(() => { tb.style.transform = ''; }, 90));
+    const g = document.createElementNS(NS, 'g'); g.innerHTML = streak(...s);
+    g.style.cssText = 'opacity:0;transform-box:fill-box;transform-origin:left center;transform:scaleX(.3);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .12s';
+    fx.appendChild(g); requestAnimationFrame(() => { g.style.opacity = 1; g.style.transform = 'scaleX(1)'; });
+  }, 500 + i * 130)));
+  mayoT.push(setTimeout(() => place(-160 * K, H + 120 * K), 500 + list.length * 130 + 350));   // тюбик уезжает
 }
+
 
 let dedT = null;
 function dedOn(on) {
