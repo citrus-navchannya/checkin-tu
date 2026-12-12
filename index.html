@@ -46,6 +46,8 @@
   #mayo { position: fixed; inset: 0; pointer-events: none; z-index: 50; transition: opacity .5s; }
   #mayo .s { transform-box: fill-box; transform-origin: center; animation: splat .35s cubic-bezier(.2,1.6,.4,1) both; }
   #mayo .d { animation: drip 3s ease-in .4s both; }
+  #mayo .dr { transform-box: fill-box; transform-origin: top; animation: ooze 1.6s cubic-bezier(.4,0,.6,1) both; }
+  @keyframes ooze { from { transform: scaleY(.15); } to { transform: scaleY(1); } }
   @keyframes splat { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
   @keyframes drip { to { transform: translateY(46px); } }
   #card.sereda:not(.white) .msg { animation: shake .7s ease-in-out infinite; }
@@ -233,29 +235,65 @@ function mayoOn(on) {
   if (!on) return;
   const W = innerWidth, H = innerHeight, o = document.querySelector('.oval').getBoundingClientRect();
   const cx = o.left + o.width / 2, cy = o.top + o.height / 2, rx = o.width / 2 + 8, ry = o.height / 2 + 8;
-  const rnd = (a, b) => a + Math.random() * (b - a);
-  let g = '', n = 0;
-  for (let t = 0; t < 600 && n < 22; t++) {
-    const r = rnd(18, 46), x = rnd(0, W), y = rnd(0, H);
-    if (((x - cx) / (rx + r * 1.8)) ** 2 + ((y + r * 0.8 - cy) / (ry + r * 2.2)) ** 2 < 1) continue;   // лицо не трогаем
-    // клякса: неровный мягкий контур + пара капель + потёки вниз
-    const pts = [], K = 11;
-    for (let k = 0; k < K; k++) { const a = k / K * 6.283 + rnd(-0.2, 0.2), rr = r * rnd(0.72, 1.12); pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.9]); }
-    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-    let m0 = mid(pts[K - 1], pts[0]), dd = 'M' + m0[0] + ' ' + m0[1];
-    for (let k = 0; k < K; k++) { const q = mid(pts[k], pts[(k + 1) % K]); dd += 'Q' + pts[k][0] + ' ' + pts[k][1] + ' ' + q[0] + ' ' + q[1]; }
-    let p = '<path d="' + dd + 'Z"/>';
-    const drops = 2 + Math.floor(Math.random() * 3);
-    for (let k = 0; k < drops; k++) { const a = rnd(0, 6.283), d = r * rnd(1.25, 1.8); p += '<circle cx="' + (x + Math.cos(a) * d) + '" cy="' + (y + Math.sin(a) * d) + '" r="' + r * rnd(0.08, 0.2) + '"/>'; }
-    const drips = Math.floor(Math.random() * 3);
-    for (let k = 0; k < drips; k++) { const dx = x + rnd(-0.55, 0.55) * r, w = r * rnd(0.16, 0.3), L = r * rnd(0.7, 1.6), y0 = y + r * 0.45;
-      p += '<rect x="' + (dx - w / 2) + '" y="' + y0 + '" width="' + w + '" height="' + L + '" rx="' + w / 2 + '"/><circle cx="' + dx + '" cy="' + (y0 + L) + '" r="' + w * 0.75 + '"/>'; }
-    g += '<g class="d"><g class="s" style="animation-delay:' + (n * 0.03) + 's">' + p + '</g></g>'; n++;
+  const rnd = (a, b) => a + Math.random() * (b - a), f = v => v.toFixed(1);
+  // гладкая замкнутая кривая через точки (Catmull-Rom → кубические Безье)
+  const smooth = P => {
+    const N = P.length; let d = 'M' + f(P[0][0]) + ' ' + f(P[0][1]);
+    for (let i = 0; i < N; i++) {
+      const p0 = P[(i - 1 + N) % N], p1 = P[i], p2 = P[(i + 1) % N], p3 = P[(i + 2) % N];
+      d += 'C' + f(p1[0] + (p2[0] - p0[0]) / 6) + ' ' + f(p1[1] + (p2[1] - p0[1]) / 6) + ' ' + f(p2[0] - (p3[0] - p1[0]) / 6) + ' ' + f(p2[1] - (p3[1] - p1[1]) / 6) + ' ' + f(p2[0]) + ' ' + f(p2[1]);
+    }
+    return d + 'Z';
+  };
+  let g = '', hl = '', n = 0;
+  for (let t = 0; t < 700 && n < 20; t++) {
+    const r = rnd(16, 44), x = rnd(0, W), y = rnd(0, H);
+    if (((x - cx) / (rx + r * 2)) ** 2 + ((y + r * 0.8 - cy) / (ry + r * 2.4)) ** 2 < 1) continue;   // лицо не трогаем
+    // контур кляксы: несколько «волн» разной частоты + брызги-пальцы
+    const ph = [rnd(0, 6.3), rnd(0, 6.3), rnd(0, 6.3)], A = [rnd(0.08, 0.18), rnd(0.05, 0.1), rnd(0.02, 0.05)];
+    const fingers = []; for (let k = 0, m = 3 + Math.floor(Math.random() * 4); k < m; k++) fingers.push([rnd(0, 6.283), rnd(0.2, 0.55)]);
+    const P = [], K = 40;
+    for (let k = 0; k < K; k++) {
+      const an = k / K * 6.283;
+      let rr = 1 + A[0] * Math.sin(3 * an + ph[0]) + A[1] * Math.sin(5 * an + ph[1]) + A[2] * Math.sin(11 * an + ph[2]);
+      fingers.forEach(([fa, fl]) => { let d = Math.abs(an - fa); d = Math.min(d, 6.283 - d); if (d < 0.3) rr += fl * Math.cos(d / 0.3 * 1.5708) ** 2; });
+      P.push([x + Math.cos(an) * r * rr, y + Math.sin(an) * r * rr * 0.92]);
+    }
+    let p = '<path d="' + smooth(P) + '"/>';
+    // капли на кончиках пальцев и вокруг — вытянуты по направлению разлёта
+    fingers.forEach(([fa, fl]) => {
+      if (Math.random() < 0.7) { const d = r * (1 + fl + rnd(0.25, 0.6)), s = r * rnd(0.07, 0.14);
+        p += '<ellipse cx="' + f(x + Math.cos(fa) * d) + '" cy="' + f(y + Math.sin(fa) * d * 0.92) + '" rx="' + f(s * rnd(1.3, 1.9)) + '" ry="' + f(s) + '" transform="rotate(' + f(fa * 57.3) + ' ' + f(x + Math.cos(fa) * d) + ' ' + f(y + Math.sin(fa) * d * 0.92) + ')"/>'; }
+    });
+    for (let k = 0, m = 2 + Math.floor(Math.random() * 4); k < m; k++) { const an = rnd(0, 6.283), d = r * rnd(1.4, 2.3), s = r * rnd(0.03, 0.09);
+      p += '<circle cx="' + f(x + Math.cos(an) * d) + '" cy="' + f(y + Math.sin(an) * d) + '" r="' + f(s) + '"/>'; }
+    // потёки: сужаются книзу и заканчиваются тяжёлой каплей
+    for (let k = 0, m = Math.floor(rnd(0, 3)); k < m; k++) {
+      const dx = x + rnd(-0.5, 0.5) * r, w = r * rnd(0.18, 0.32), L = r * rnd(0.8, 2), y0 = y + r * 0.55;
+      p += '<path class="dr" style="animation-delay:' + f(rnd(0.4, 1.2)) + 's" d="M' + f(dx - w / 2) + ' ' + f(y0 - w) + 'C' + f(dx - w * 0.45) + ' ' + f(y0 + L * 0.4) + ' ' + f(dx - w * 0.2) + ' ' + f(y0 + L * 0.7) + ' ' + f(dx - w * 0.3) + ' ' + f(y0 + L) +
+        'A' + f(w * 0.5) + ' ' + f(w * 0.58) + ' 0 1 0 ' + f(dx + w * 0.3) + ' ' + f(y0 + L) + 'C' + f(dx + w * 0.2) + ' ' + f(y0 + L * 0.7) + ' ' + f(dx + w * 0.45) + ' ' + f(y0 + L * 0.4) + ' ' + f(dx + w / 2) + ' ' + f(y0 - w) + 'Z"/>';
+      hl += '<ellipse cx="' + f(dx - w * 0.12) + '" cy="' + f(y0 + L - w * 0.1) + '" rx="' + f(w * 0.12) + '" ry="' + f(w * 0.2) + '"/>';
+    }
+    // блики: мягкое пятно и точка сверху-слева
+    hl += '<ellipse cx="' + f(x - r * 0.32) + '" cy="' + f(y - r * 0.38) + '" rx="' + f(r * 0.28) + '" ry="' + f(r * 0.14) + '" transform="rotate(-25 ' + f(x - r * 0.32) + ' ' + f(y - r * 0.38) + ')" opacity="0.55"/>' +
+      '<circle cx="' + f(x - r * 0.12) + '" cy="' + f(y - r * 0.5) + '" r="' + f(r * 0.06) + '"/>';
+    g += '<g class="d"><g class="s" style="animation-delay:' + f(n * 0.03) + 's">' + p + '</g></g>'; n++;
   }
   const m = document.createElement('div'); m.id = 'mayo';
-  m.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs><filter id="mf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/><feSpecularLighting surfaceScale="5" specularConstant="1.1" specularExponent="25" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="50"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="spec"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="spec"/></feMerge></filter></defs><g fill="#FFF6D6" stroke="#E6D9A8" stroke-width="1.2" stroke-linejoin="round" filter="url(#mf)" opacity="0.97">' + g + '</g></svg>';
+  m.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs>' +
+    '<radialGradient id="mg" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFEF6"/><stop offset=".55" stop-color="#FFF5D8"/><stop offset=".85" stop-color="#F6E6B4"/><stop offset="1" stop-color="#E7D296"/></radialGradient>' +
+    '<filter id="mf" x="-30%" y="-30%" width="160%" height="170%">' +
+      '<feGaussianBlur in="SourceAlpha" stdDeviation="2.2" result="b"/>' +
+      '<feSpecularLighting in="b" surfaceScale="6" specularConstant="0.9" specularExponent="28" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="48"/></feSpecularLighting>' +
+      '<feComposite in="sp" in2="SourceAlpha" operator="in" result="spec"/>' +
+      '<feOffset in="b" dx="1.5" dy="3" result="o"/><feFlood flood-color="#6B5A22" flood-opacity="0.38"/><feComposite in2="o" operator="in" result="sh"/>' +
+      '<feMorphology in="SourceAlpha" operator="erode" radius="2" result="er"/><feGaussianBlur in="er" stdDeviation="3" result="eb"/>' +
+      '<feComposite in="SourceAlpha" in2="eb" operator="out" result="rim"/><feFlood flood-color="#C9B26A" flood-opacity="0.45"/><feComposite in2="rim" operator="in" result="edge"/>' +
+      '<feMerge><feMergeNode in="sh"/><feMergeNode in="SourceGraphic"/><feMergeNode in="edge"/><feMergeNode in="spec"/></feMerge></filter></defs>' +
+    '<g fill="url(#mg)" filter="url(#mf)">' + g + '</g><g fill="#FFFFFF" opacity="0.9">' + hl + '</g></svg>';
   document.body.appendChild(m);
 }
+
 let dedT = null;
 function dedOn(on) {
   const d = $('ded'); d.classList.toggle('on', on); d.classList.remove('out');
