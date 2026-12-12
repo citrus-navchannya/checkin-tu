@@ -201,18 +201,23 @@ function mayoOn(on) {
   let g = '', n = 0;
   for (let t = 0; t < 600 && n < 22; t++) {
     const r = rnd(18, 46), x = rnd(0, W), y = rnd(0, H);
-    if (((x - cx) / (rx + r * 1.6)) ** 2 + ((y - cy) / (ry + r * 1.6)) ** 2 < 1) continue;   // лицо не трогаем
-    let p = '<ellipse cx="' + x + '" cy="' + y + '" rx="' + r + '" ry="' + (r * 0.78) + '" transform="rotate(' + rnd(-40, 40) + ' ' + x + ' ' + y + ')"/>';
-    for (let k = 0; k < 5; k++) {
-      const a = rnd(0, 6.28), d = r * rnd(1, 1.6), px = x + Math.cos(a) * d, py = y + Math.sin(a) * d;
-      p += '<circle cx="' + px + '" cy="' + py + '" r="' + r * rnd(0.12, 0.28) + '"/>';
-      const mx = x + Math.cos(a) * d * 0.6, my = y + Math.sin(a) * d * 0.6;
-      p += '<ellipse cx="' + mx + '" cy="' + my + '" rx="' + r * 0.5 + '" ry="' + r * 0.14 + '" transform="rotate(' + (a * 57.3) + ' ' + mx + ' ' + my + ')"/>';
-    }
+    if (((x - cx) / (rx + r * 1.8)) ** 2 + ((y + r * 0.8 - cy) / (ry + r * 2.2)) ** 2 < 1) continue;   // лицо не трогаем
+    // клякса: неровный мягкий контур + пара капель + потёки вниз
+    const pts = [], K = 11;
+    for (let k = 0; k < K; k++) { const a = k / K * 6.283 + rnd(-0.2, 0.2), rr = r * rnd(0.72, 1.12); pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr * 0.9]); }
+    const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    let m0 = mid(pts[K - 1], pts[0]), dd = 'M' + m0[0] + ' ' + m0[1];
+    for (let k = 0; k < K; k++) { const q = mid(pts[k], pts[(k + 1) % K]); dd += 'Q' + pts[k][0] + ' ' + pts[k][1] + ' ' + q[0] + ' ' + q[1]; }
+    let p = '<path d="' + dd + 'Z"/>';
+    const drops = 2 + Math.floor(Math.random() * 3);
+    for (let k = 0; k < drops; k++) { const a = rnd(0, 6.283), d = r * rnd(1.25, 1.8); p += '<circle cx="' + (x + Math.cos(a) * d) + '" cy="' + (y + Math.sin(a) * d) + '" r="' + r * rnd(0.08, 0.2) + '"/>'; }
+    const drips = Math.floor(Math.random() * 3);
+    for (let k = 0; k < drips; k++) { const dx = x + rnd(-0.55, 0.55) * r, w = r * rnd(0.16, 0.3), L = r * rnd(0.7, 1.6), y0 = y + r * 0.45;
+      p += '<rect x="' + (dx - w / 2) + '" y="' + y0 + '" width="' + w + '" height="' + L + '" rx="' + w / 2 + '"/><circle cx="' + dx + '" cy="' + (y0 + L) + '" r="' + w * 0.75 + '"/>'; }
     g += '<g class="d"><g class="s" style="animation-delay:' + (n * 0.03) + 's">' + p + '</g></g>'; n++;
   }
   const m = document.createElement('div'); m.id = 'mayo';
-  m.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs><filter id="mf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/><feSpecularLighting surfaceScale="3" specularConstant="0.9" specularExponent="18" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="50"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="spec"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="spec"/></feMerge></filter></defs><g fill="#FFF7DC" stroke="#E9DDB0" stroke-width="1.5" filter="url(#mf)" opacity="0.96">' + g + '</g></svg>';
+  m.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '"><defs><filter id="mf" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.2"/><feSpecularLighting surfaceScale="5" specularConstant="1.1" specularExponent="25" lighting-color="#ffffff" result="sp"><feDistantLight azimuth="225" elevation="50"/></feSpecularLighting><feComposite in="sp" in2="SourceAlpha" operator="in" result="spec"/><feMerge><feMergeNode in="SourceGraphic"/><feMergeNode in="spec"/></feMerge></filter></defs><g fill="#FFF6D6" stroke="#E6D9A8" stroke-width="1.2" stroke-linejoin="round" filter="url(#mf)" opacity="0.97">' + g + '</g></svg>';
   document.body.appendChild(m);
 }
 let dedT = null;
