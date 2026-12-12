@@ -139,17 +139,38 @@ const SMILE_NEED = SMILE_MIN;
 const STRICT = true, DEBUG = String(uid) === '196799712';
 const ST_HAPPY = 0.5, ST_NEG = 0.15, ST_LIFT = 0.015;   // радость ≥50%, злость/отвращение/страх/грусть <15%, уголки губ подняты
 let lastWhy = '';
+// «Весёлая улыбка» (улыбка глазами): пока в тесте только у Олега.
+// Сначала запоминаем обычный разрез глаз (лицо серьёзное), потом при улыбке глаза должны прищуриться.
+const DUCH = DEBUG, ST_EYE = 0.88;
+let eyeBase = 0; const eyeBuf = [];
 function smileCheck(r) {
   const e = r.expressions, happy = e.happy || 0;
   if (!STRICT) return { ok: happy >= SMILE_NEED, happy: happy };
   const neg = (e.angry || 0) + (e.disgusted || 0) + (e.fearful || 0) + (e.sad || 0);
-  const p = r.landmarks.positions, fw = Math.hypot(p[16].x - p[0].x, p[16].y - p[0].y) || 1;
+  const p = r.landmarks.positions, dist = (i, j) => Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y);
+  const fw = dist(0, 16) || 1;
   const lift = ((p[62].y + p[66].y) / 2 - (p[48].y + p[54].y) / 2) / fw;   // >0 — уголки рта выше середины рта
-  const ok = happy >= ST_HAPPY && neg < ST_NEG && lift >= ST_LIFT;
-  lastWhy = ok ? '' : (neg >= ST_NEG || (lift < ST_LIFT && happy >= 0.15)) ? 'Это оскал, а не улыбка 😬 Улыбнись по-настоящему' : NOSMILE;
-  const dbg = $('dbg'); if (dbg) dbg.textContent = 'радость ' + Math.round(happy * 100) + '% · негатив ' + Math.round(neg * 100) + '% · уголки ' + (lift * 100).toFixed(1);
+  const ear = (a, b, c, d, f, g) => (dist(b, g) + dist(c, f)) / (2 * dist(a, d) || 1);
+  const E = (ear(36, 37, 38, 39, 40, 41) + ear(42, 43, 44, 45, 46, 47)) / 2;   // насколько открыты глаза
+  let eyeR = 1;
+  if (DUCH) {
+    if (!eyeBase) {
+      if (happy < 0.2 && neg < 0.3) { eyeBuf.push(E); if (eyeBuf.length >= 5) eyeBase = eyeBuf.slice().sort((x, y) => x - y)[2]; }
+      lastWhy = eyeBase ? NOSMILE : 'Сначала посмотри в камеру серьёзно 👀 — потом улыбнись';
+      const dbg = $('dbg'); if (dbg) dbg.textContent = 'калибровка глаз ' + eyeBuf.length + '/5 · радость ' + Math.round(happy * 100) + '%';
+      return { ok: false, happy: happy };
+    }
+    eyeR = E / eyeBase;
+  }
+  const mouthOk = happy >= ST_HAPPY && neg < ST_NEG && lift >= ST_LIFT;
+  const eyesOk = !DUCH || eyeR <= ST_EYE;
+  const ok = mouthOk && eyesOk;
+  lastWhy = ok ? '' : (neg >= ST_NEG || (lift < ST_LIFT && happy >= 0.15)) ? 'Это оскал, а не улыбка 😬 Улыбнись по-настоящему'
+    : (mouthOk && !eyesOk) ? 'Улыбка не настоящая 🙂 Улыбнись глазами — по-весёлому!' : NOSMILE;
+  const dbg = $('dbg'); if (dbg) dbg.textContent = 'радость ' + Math.round(happy * 100) + '% · негатив ' + Math.round(neg * 100) + '% · уголки ' + (lift * 100).toFixed(1) + (DUCH ? ' · глаза ' + Math.round(eyeR * 100) + '%' : '');
   return { ok: ok, happy: happy };
 }
+
 // Особая надпись для Середы, пока нет улыбки
 const IS_SEREDA = String(uid) === '319988864';
 const NOSMILE = IS_SEREDA ? 'Не улыбнёшься — к тебе вернётся жена! 😱💍' : 'Улыбайся давай, иначе чек-ина не будет';
