@@ -139,11 +139,11 @@ const name = NICK[uid] || (u && u.first_name) || '';
 const SMILE_NEED = SMILE_MIN;
 // «Настоящая улыбка, а не оскал» — для всех; служебная строка с цифрами только у Олега
 const STRICT = true, DEBUG = String(uid) === '196799712';
-const ST_HAPPY = 0.5, ST_NEG = 0.15, ST_LIFT = 0.015;   // радость ≥50%, злость/отвращение/страх/грусть <15%, уголки губ подняты
+const ST_HAPPY = 0.4, ST_NEG = 0.15, ST_LIFT = 0.005;   // радость ≥50%, злость/отвращение/страх/грусть <15%, уголки губ подняты
 let lastWhy = '';
 // «Весёлая улыбка» (улыбка глазами): пока в тесте только у Олега.
 // Сначала запоминаем обычный разрез глаз (лицо серьёзное), потом при улыбке глаза должны прищуриться.
-const DUCH = DEBUG, ST_EYE = 0.88;
+const DUCH = DEBUG, ST_EYE = 0.92;
 let eyeBase = 0; const eyeBuf = [];
 function smileCheck(r) {
   const e = r.expressions, happy = e.happy || 0;
@@ -157,11 +157,12 @@ function smileCheck(r) {
   let eyeR = 1;
   if (DUCH) {
     if (!eyeBase) {
-      if (happy < 0.2 && neg < 0.3) { eyeBuf.push(E); if (eyeBuf.length >= 5) eyeBase = eyeBuf.slice().sort((x, y) => x - y)[2]; }
+      if (happy < 0.3 && neg < 0.3) { eyeBuf.push(E); if (eyeBuf.length >= 3) eyeBase = eyeBuf.slice().sort((x, y) => x - y)[1]; }
       lastWhy = eyeBase ? NOSMILE : 'Сначала посмотри в камеру серьёзно 👀 — потом улыбнись';
-      const dbg = $('dbg'); if (dbg) dbg.textContent = 'калибровка глаз ' + eyeBuf.length + '/5 · радость ' + Math.round(happy * 100) + '%';
+      const dbg = $('dbg'); if (dbg) dbg.textContent = 'калибровка глаз ' + eyeBuf.length + '/3 · радость ' + Math.round(happy * 100) + '%';
       return { ok: false, happy: happy };
     }
+    if (happy < 0.2 && neg < 0.3 && E > eyeBase) eyeBase = E;   // лицо спокойное и глаза шире — уточняем «обычные» глаза
     eyeR = E / eyeBase;
   }
   const mouthOk = happy >= ST_HAPPY && neg < ST_NEG && lift >= ST_LIFT;
