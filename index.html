@@ -250,14 +250,14 @@ function mayoOn(on) {
     h += '<path d="' + d + 'Z" fill="#F3E6B8" opacity=".6" filter="url(#msoft)"/>';
     for (let k = 0, m = 4 + Math.floor(rnd(0, 4)); k < m; k++) { const q = rnd(-wmax * 1.8, wmax * 1.8), p1 = P(rnd(-.05, .25), q), p2 = P(rnd(.6, 1.05), q + rnd(-4, 4)), pc = P(rnd(.3, .5), q + rnd(-5, 5));
       h += '<path d="M' + f(p1[0]) + ' ' + f(p1[1]) + 'Q' + f(pc[0]) + ' ' + f(pc[1]) + ' ' + f(p2[0]) + ' ' + f(p2[1]) + '" stroke="#FFF9E8" stroke-width="' + f(rnd(.5, 1.5) * K) + '" opacity="' + f(rnd(.25, .55)) + '" fill="none" stroke-linecap="round"/>'; }
-    const blobs = []; for (let k = 0, m = 2 + Math.floor(rnd(0, 3)); k < m; k++) blobs.push(rnd(.3, .9)); blobs.sort(); blobs.push(1);
+    const blobs = []; for (let k = 0, m = 3 + Math.floor(rnd(0, 4)); k < m; k++) blobs.push(rnd(.2, .92)); blobs.sort(); blobs.push(1);
     blobs.forEach((t, i) => {
       const r = (i === blobs.length - 1 ? rnd(12, 20) : rnd(6, 12)) * sc, c = P(t, rnd(-2, 2)), deg = ang * 57.3, rx = r * rnd(1.25, 1.8);
       h += '<g transform="translate(' + f(c[0]) + ' ' + f(c[1]) + ') rotate(' + f(deg) + ')"><path d="M' + f(-rx * 1.9) + ' 0 C' + f(-rx) + ' ' + f(-r * .35) + ' ' + f(-rx * .8) + ' ' + f(-r) + ' 0 ' + f(-r) + ' C' + f(rx * .75) + ' ' + f(-r) + ' ' + f(rx) + ' ' + f(-r * .55) + ' ' + f(rx) + ' 0 C' + f(rx) + ' ' + f(r * .6) + ' ' + f(rx * .7) + ' ' + f(r) + ' 0 ' + f(r) + ' C' + f(-rx * .8) + ' ' + f(r) + ' ' + f(-rx) + ' ' + f(r * .35) + ' ' + f(-rx * 1.9) + ' 0Z" fill="url(#mbl)"/></g>' +
         '<ellipse cx="' + f(c[0] - r * .35) + '" cy="' + f(c[1] - r * .45) + '" rx="' + f(r * .42) + '" ry="' + f(r * .2) + '" fill="#FFFFFF" opacity=".75" transform="rotate(' + f(deg) + ' ' + f(c[0] - r * .35) + ' ' + f(c[1] - r * .45) + ')"/>' +
         '<circle cx="' + f(c[0] - r * .12) + '" cy="' + f(c[1] - r * .62) + '" r="' + f(Math.max(r * .08, .8)) + '" fill="#FFFFFF"/>';
     });
-    for (let k = 0, m = 12 + Math.floor(rnd(0, 12)); k < m; k++) { const t = rnd(-.15, 1.3), q = rnd(-30, 30) * sc * (0.4 + t * .6), p = P(t, q), r = rnd(1, 4.5) * K * (Math.random() < .2 ? 1.7 : 1);
+    for (let k = 0, m = 28 + Math.floor(rnd(0, 20)); k < m; k++) { const t = rnd(-.2, 1.35), q = rnd(-40, 40) * sc * (0.4 + t * .6), p = P(t, q), r = rnd(1, 4.5) * K * (Math.random() < .2 ? 1.7 : 1);
       if (inFace(p[0], p[1], r)) continue;   // на лицо не попадаем
       h += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="' + f(r) + '" fill="url(#mdg)"/>'; if (r > 2.2) h += '<circle cx="' + f(p[0] - r * .3) + '" cy="' + f(p[1] - r * .35) + '" r="' + f(r * .25) + '" fill="#fff"/>'; }
     return h;
@@ -279,7 +279,7 @@ function mayoOn(on) {
   const place = (x, y) => { tube.style.transform = 'translate(' + f(x) + 'px,' + f(y) + 'px) rotate(' + f(tdeg) + 'deg) scale(' + f(K) + ')'; };
   place(-140 * K, H + 80 * K); tube.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => place(tx, ty)));
   const list = []; let n = 0, tries = 0;
-  while (n < 16 && tries < 900) { tries++;
+  while (n < 28 && tries < 1500) { tries++;
     const L = rnd(90, 190) * K, sc = rnd(1.1, 1.7) * K, ang = base + rnd(-.18, .18), sx = rnd(-50, 290) * K, sy = rnd(80 * K, H + 60 * K), ex = sx + Math.cos(ang) * L, ey = sy + Math.sin(ang) * L;
     let hit = false; for (let k = 0; k <= 8; k++) { const q = k / 8; if (inFace(sx + (ex - sx) * q, sy + (ey - sy) * q, 22 * sc)) { hit = true; break; } }
     if (!hit) { list.push([sx, sy, ang, L, sc]); n++; } }
@@ -288,8 +288,8 @@ function mayoOn(on) {
     const g = document.createElementNS(NS, 'g'); g.innerHTML = streak(...s);
     g.style.cssText = 'opacity:0;transform-box:fill-box;transform-origin:left center;transform:scaleX(.3);transition:transform .22s cubic-bezier(.2,1.4,.4,1),opacity .12s';
     fx.appendChild(g); requestAnimationFrame(() => { g.style.opacity = 1; g.style.transform = 'scaleX(1)'; });
-  }, 500 + i * 130)));
-  mayoT.push(setTimeout(() => place(-160 * K, H + 120 * K), 500 + list.length * 130 + 350));   // тюбик уезжает
+  }, 500 + i * 85)));
+  mayoT.push(setTimeout(() => place(-160 * K, H + 120 * K), 500 + list.length * 85 + 350));   // тюбик уезжает
 }
 
 
