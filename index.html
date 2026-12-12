@@ -135,8 +135,8 @@ const uid = (u && u.id) || UID;
 const name = NICK[uid] || (u && u.first_name) || '';
 // Порог улыбки — у всех одинаковый (SMILE_MIN = 15%)
 const SMILE_NEED = SMILE_MIN;
-// «Настоящая улыбка, а не оскал» — пока в тесте только у Олега
-const STRICT = String(uid) === '196799712';
+// «Настоящая улыбка, а не оскал» — для всех; служебная строка с цифрами только у Олега
+const STRICT = true, DEBUG = String(uid) === '196799712';
 const ST_HAPPY = 0.5, ST_NEG = 0.15, ST_LIFT = 0.015;   // радость ≥50%, злость/отвращение/страх/грусть <15%, уголки губ подняты
 let lastWhy = '';
 function smileCheck(r) {
@@ -298,8 +298,8 @@ async function startCam() {
     await faceapi.tf.ready();
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODELS);
     await faceapi.nets.faceExpressionNet.loadFromUri(MODELS);
-    if (STRICT) {
-      await faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODELS);
+    if (STRICT) await faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODELS);
+    if (DEBUG) {
       const d = document.createElement('div'); d.id = 'dbg';
       d.style.cssText = 'position:fixed;left:0;right:0;bottom:4px;text-align:center;font:600 11px Inter,system-ui,sans-serif;color:#BDBDBD;z-index:50;pointer-events:none';
       document.body.appendChild(d);
