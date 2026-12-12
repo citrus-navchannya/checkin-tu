@@ -135,6 +135,21 @@ const uid = (u && u.id) || UID;
 const name = NICK[uid] || (u && u.first_name) || '';
 // Порог улыбки — у всех одинаковый (SMILE_MIN = 15%)
 const SMILE_NEED = SMILE_MIN;
+// «Настоящая улыбка, а не оскал» — пока в тесте только у Олега
+const STRICT = String(uid) === '196799712';
+const ST_HAPPY = 0.5, ST_NEG = 0.15, ST_LIFT = 0.015;   // радость ≥50%, злость/отвращение/страх/грусть <15%, уголки губ подняты
+let lastWhy = '';
+function smileCheck(r) {
+  const e = r.expressions, happy = e.happy || 0;
+  if (!STRICT) return { ok: happy >= SMILE_NEED, happy: happy };
+  const neg = (e.angry || 0) + (e.disgusted || 0) + (e.fearful || 0) + (e.sad || 0);
+  const p = r.landmarks.positions, fw = Math.hypot(p[16].x - p[0].x, p[16].y - p[0].y) || 1;
+  const lift = ((p[62].y + p[66].y) / 2 - (p[48].y + p[54].y) / 2) / fw;   // >0 — уголки рта выше середины рта
+  const ok = happy >= ST_HAPPY && neg < ST_NEG && lift >= ST_LIFT;
+  lastWhy = ok ? '' : (neg >= ST_NEG || (lift < ST_LIFT && happy >= 0.15)) ? 'Это оскал, а не улыбка 😬 Улыбнись по-настоящему' : NOSMILE;
+  const dbg = $('dbg'); if (dbg) dbg.textContent = 'радость ' + Math.round(happy * 100) + '% · негатив ' + Math.round(neg * 100) + '% · уголки ' + (lift * 100).toFixed(1);
+  return { ok: ok, happy: happy };
+}
 // Особая надпись для Середы, пока нет улыбки
 const IS_SEREDA = String(uid) === '319988864';
 const NOSMILE = IS_SEREDA ? 'Не улыбнёшься — к тебе вернётся жена! 😱💍' : 'Улыбайся давай, иначе чек-ина не будет';
@@ -248,12 +263,14 @@ async function loop() {
   const v = $('cam');
   try {
     if (v.readyState >= 2) {
-      const r = await faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 })).withFaceExpressions();
+      const q = faceapi.detectSingleFace(v, new faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.3 }));
+      const r = STRICT ? await q.withFaceLandmarks(true).withFaceExpressions() : await q.withFaceExpressions();
       if (!r) { setSmile(0); hits = 0; setMsg('Покажи лицо в рамке — и улыбайся'); }
       else {
-        setSmile(r.expressions.happy || 0);
-        if (smile >= SMILE_NEED) { hits++; $('frame').classList.add('hot'); }
-        else { hits = 0; $('frame').classList.remove('hot'); setMsg(NOSMILE); }
+        const sc = smileCheck(r);
+        setSmile(sc.happy);
+        if (sc.ok) { hits++; $('frame').classList.add('hot'); }
+        else { hits = 0; $('frame').classList.remove('hot'); setMsg(STRICT && lastWhy ? lastWhy : NOSMILE); }
         if (hits >= SMILE_HITS) return snap();
       }
     }
@@ -281,6 +298,12 @@ async function startCam() {
     await faceapi.tf.ready();
     await faceapi.nets.tinyFaceDetector.loadFromUri(MODELS);
     await faceapi.nets.faceExpressionNet.loadFromUri(MODELS);
+    if (STRICT) {
+      await faceapi.nets.faceLandmark68TinyNet.loadFromUri(MODELS);
+      const d = document.createElement('div'); d.id = 'dbg';
+      d.style.cssText = 'position:fixed;left:0;right:0;bottom:4px;text-align:center;font:600 11px Inter,system-ui,sans-serif;color:#BDBDBD;z-index:50;pointer-events:none';
+      document.body.appendChild(d);
+    }
     clearTimeout(fail); detecting = true;
     if (!photo) { $('btn').hidden = true; setMsg(NOSMILE); loop(); }
   } catch (e) { clearTimeout(fail); if (!photo) manualMode(); }
