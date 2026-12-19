@@ -319,6 +319,7 @@ function retake() {
 }
 async function loop() {
   if (photo || sending) return;
+  if (IS_SEREDA) { manualMode(); return; }   // Середе — без проверки улыбки, просто фото по кнопке
   const v = $('cam');
   try {
     if (v.readyState >= 2) {
@@ -338,7 +339,7 @@ async function loop() {
 }
 function manualMode() {
   // Если распознавание не загрузилось — фото по кнопке
-  setMsg('Улыбнись и нажми кнопку');
+  setMsg(IS_SEREDA ? 'Нажми кнопку и сделай фото' : 'Улыбнись и нажми кнопку');
   $('btn').textContent = '📸 Сфотографировать'; $('btn').hidden = false;
   $('btn').onclick = () => stream ? snap() : $('file').click();
 }
