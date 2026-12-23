@@ -148,7 +148,7 @@ const DUCH = false, ST_EYE = 0.92;   // проверка глаз с калиб�
 let eyeBase = 0; const eyeBuf = [];
 function smileCheck(r) {
   const e = r.expressions, happy = e.happy || 0;
-  if (!STRICT) return { ok: happy >= SMILE_NEED, happy: happy };
+  if (!STRICT || IS_SEREDA) return { ok: happy >= SMILE_NEED, happy: happy };   // Середе — простая улыбка от 15%, без проверки на оскал
   const neg = (e.angry || 0) + (e.disgusted || 0) + (e.fearful || 0) + (e.sad || 0);
   const p = r.landmarks.positions, dist = (i, j) => Math.hypot(p[i].x - p[j].x, p[i].y - p[j].y);
   const fw = dist(0, 16) || 1;
@@ -319,7 +319,6 @@ function retake() {
 }
 async function loop() {
   if (photo || sending) return;
-  if (IS_SEREDA) { manualMode(); return; }   // Середе — без проверки улыбки, просто фото по кнопке
   const v = $('cam');
   try {
     if (v.readyState >= 2) {
