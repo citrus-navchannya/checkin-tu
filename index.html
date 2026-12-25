@@ -312,12 +312,19 @@ function nyOn(on) {
   const OV = { cx: o.left + o.width / 2, cy: o.top + o.height / 2, rx: o.width / 2 + 14, ry: o.height / 2 + 14 };
   const m = document.createElement('div'); m.id = 'ny2';
   m.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:50;font-family:Inter,system-ui,sans-serif';
-  const hx = OV.cx, hy = o.top + o.height * 0.08, hw = o.width * 0.5;
+  const hx = OV.cx, hy = o.top + o.height * 0.23, hw = o.width * 0.98;   // шапка во всю ширину головы, на лбу
   m.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0"><defs>' +
     '<radialGradient id="nyMan" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#FFB347"/><stop offset=".7" stop-color="#FF7A00"/><stop offset="1" stop-color="#D45A00"/></radialGradient>' +
-    '<radialGradient id="nySnow" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#EAF4FF"/><stop offset="1" stop-color="#B9D3EA"/></radialGradient></defs>' +
+    '<linearGradient id="nyRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF4D4D"/><stop offset=".55" stop-color="#D32F2F"/><stop offset="1" stop-color="#9B1B1B"/></linearGradient><radialGradient id="nyFur" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".75" stop-color="#F2F2F2"/><stop offset="1" stop-color="#CFCFCF"/></radialGradient><radialGradient id="nySnow" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#EAF4FF"/><stop offset="1" stop-color="#B9D3EA"/></radialGradient></defs>' +
     '<g id="nyFl"></g><g id="nyBalls"></g><g id="nyGifts"></g>' +
-    '<g id="nyHat" opacity="0" transform="translate(' + hx + ' ' + hy + ') scale(' + (hw / 90) + ')"><path d="M-38 4 Q0 -70 46 -40 L38 6 Z" fill="#E32B2B"/><rect x="-44" y="0" width="90" height="14" rx="7" fill="#fff"/><circle cx="48" cy="-40" r="9" fill="#fff"/></g>' +
+    '<g id="nyHat" opacity="0" transform="translate(' + hx + ' ' + hy + ') rotate(-9) scale(' + (hw / 200) + ')"><g id="nyHatIn" style="transition:transform .5s cubic-bezier(.2,1.5,.4,1);transform:translate(0px,-90px)">' +
+    '<ellipse cx="0" cy="20" rx="96" ry="14" fill="#000" opacity=".28"/>' +
+    '<path d="M-86 4 C-92 -80 -32 -152 40 -152 C96 -152 126 -112 130 -62 L116 -58 C110 -96 86 -112 62 -106 C80 -70 90 -34 86 4 Z" fill="url(#nyRed)"/>' +
+    '<path d="M62 -106 C80 -70 90 -34 86 4 L60 4 C64 -36 58 -78 40 -112 Z" fill="#8E1414" opacity=".45"/>' +
+    '<path d="M-60 -40 C-50 -90 -10 -130 30 -138" stroke="#FF8A80" stroke-width="6" fill="none" stroke-linecap="round" opacity=".45"/>' +
+    '<circle cx="122" cy="-56" r="21" fill="url(#nyFur)"/>' +
+    '<g fill="url(#nyFur)"><rect x="-98" y="-12" width="196" height="28" rx="14"/><circle cx="-96" cy="3" r="15"/><circle cx="-83" cy="3" r="15"/><circle cx="-70" cy="3" r="15"/><circle cx="-57" cy="3" r="15"/><circle cx="-44" cy="3" r="15"/><circle cx="-31" cy="3" r="15"/><circle cx="-18" cy="3" r="15"/><circle cx="-5" cy="3" r="15"/><circle cx="8" cy="3" r="15"/><circle cx="21" cy="3" r="15"/><circle cx="34" cy="3" r="15"/><circle cx="47" cy="3" r="15"/><circle cx="60" cy="3" r="15"/><circle cx="73" cy="3" r="15"/><circle cx="86" cy="3" r="15"/></g>' +
+    '</g></g>' +
     '<g id="nySled"><path d="M-6 30 L74 30 Q84 30 86 22" fill="none" stroke="#C9A227" stroke-width="3" stroke-linecap="round"/><path d="M4 6 L66 6 L60 28 L10 28 Z" fill="#B3201F"/>' +
     '<rect x="18" y="-2" width="16" height="12" rx="2" fill="#2BD46A"/><rect x="25" y="-2" width="2" height="12" fill="#FFD43B"/><circle cx="52" cy="-8" r="15" fill="url(#nyMan)"/>' +
     '<path d="M44 -24 q4 -6 8 -2 q4 -6 8 0" fill="none" stroke="#2E7D32" stroke-width="3" stroke-linecap="round"/><path d="M38 -16 Q52 -44 70 -26 L66 -14 Z" fill="#E32B2B"/><rect x="36" y="-18" width="34" height="6" rx="3" fill="#fff"/><circle cx="71" cy="-27" r="4" fill="#fff"/>' +
@@ -344,7 +351,7 @@ function nyOn(on) {
     nyRaf = requestAnimationFrame(frame);
   };
   nyRaf = requestAnimationFrame(frame);
-  nyT.push(setTimeout(() => g('nyHat').setAttribute('opacity', 1), 2400));
+  nyT.push(setTimeout(() => { g('nyHat').setAttribute('opacity', 1); requestAnimationFrame(() => { g('nyHatIn').style.transform = 'translate(0px,0px)'; }); }, 2400));
   for (let i = 0; i < 11; i++) nyT.push(setTimeout(() => {
     let x, y, k = 0; const r = rnd(14, 24) * K;
     do { x = rnd(15, W - 15); y = rnd(70 * K, H * .8); k++; } while (((x - OV.cx) / (OV.rx + r * 1.6)) ** 2 + ((y - OV.cy) / (OV.ry + r * 1.6)) ** 2 < 1 && k < 60);
