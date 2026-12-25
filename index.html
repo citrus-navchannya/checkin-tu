@@ -296,16 +296,68 @@ function mayoOn(on) {
 
 let dedT = null;
 function dedOn(on) {
-  const d = $('ded'); d.classList.toggle('on', on); d.classList.remove('out');
-  mayoOn(on);
-  clearTimeout(dedT); $('sell').classList.remove('on'); $('kras').classList.remove('on');
-  if (on) dedT = setTimeout(() => { d.classList.add('out'); const mm = $('mayo'); if (mm) mm.style.opacity = '0'; dedT = setTimeout(() => { d.classList.remove('on', 'out'); mayoOn(false); $('sell').classList.add('on');
-    if (String(uid) === '349903623') dedT = setTimeout(() => { $('sell').classList.remove('on'); $('kras').classList.add('on'); }, 2500); }, 500); }, 3000);
-  d.querySelectorAll('.sn').forEach(x => x.remove());
-  if (!on) return;
-  for (let i = 0; i < 14; i++) { const f = document.createElement('div'); f.className = 'sn'; f.textContent = '❄'; f.style.left = Math.random() * 95 + '%'; f.style.animationDuration = (2.5 + Math.random() * 3) + 's'; f.style.animationDelay = (-Math.random() * 4) + 's'; f.style.fontSize = (12 + Math.random() * 14) + 'px'; d.appendChild(f); }
-  d.querySelectorAll('.santa,.ny').forEach(x => { x.style.animation = 'none'; x.offsetHeight; x.style.animation = ''; });
+  // новогодняя анимация: Дед Мандарин, подарки, шапка, снежки + «Сладкая Мандаринка»; Заморе потом его фото
+  clearTimeout(dedT);
+  $('ded').classList.remove('on', 'out'); $('sell').classList.remove('on'); $('kras').classList.remove('on');
+  mayoOn(false); nyOn(on);
+  if (on && String(uid) === '349903623') dedT = setTimeout(() => { nyOn(false); $('kras').classList.add('on'); }, 8000);
 }
+let nyRaf = 0, nyT = [];
+function nyOn(on) {
+  cancelAnimationFrame(nyRaf); nyT.forEach(clearTimeout); nyT = [];
+  const old = $('ny2'); if (old) old.remove();
+  if (!on) return;
+  const NS = 'http://www.w3.org/2000/svg', W = innerWidth, H = innerHeight, K = Math.min(W / 300, 1.5), rnd = (a, b) => a + Math.random() * (b - a);
+  const o = document.querySelector('.oval').getBoundingClientRect();
+  const OV = { cx: o.left + o.width / 2, cy: o.top + o.height / 2, rx: o.width / 2 + 14, ry: o.height / 2 + 14 };
+  const m = document.createElement('div'); m.id = 'ny2';
+  m.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:50;font-family:Inter,system-ui,sans-serif';
+  const hx = OV.cx, hy = o.top + o.height * 0.08, hw = o.width * 0.5;
+  m.innerHTML = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" style="position:absolute;inset:0"><defs>' +
+    '<radialGradient id="nyMan" cx="35%" cy="35%" r="70%"><stop offset="0" stop-color="#FFB347"/><stop offset=".7" stop-color="#FF7A00"/><stop offset="1" stop-color="#D45A00"/></radialGradient>' +
+    '<radialGradient id="nySnow" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".7" stop-color="#EAF4FF"/><stop offset="1" stop-color="#B9D3EA"/></radialGradient></defs>' +
+    '<g id="nyFl"></g><g id="nyBalls"></g><g id="nyGifts"></g>' +
+    '<g id="nyHat" opacity="0" transform="translate(' + hx + ' ' + hy + ') scale(' + (hw / 90) + ')"><path d="M-38 4 Q0 -70 46 -40 L38 6 Z" fill="#E32B2B"/><rect x="-44" y="0" width="90" height="14" rx="7" fill="#fff"/><circle cx="48" cy="-40" r="9" fill="#fff"/></g>' +
+    '<g id="nySled"><path d="M-6 30 L74 30 Q84 30 86 22" fill="none" stroke="#C9A227" stroke-width="3" stroke-linecap="round"/><path d="M4 6 L66 6 L60 28 L10 28 Z" fill="#B3201F"/>' +
+    '<rect x="18" y="-2" width="16" height="12" rx="2" fill="#2BD46A"/><rect x="25" y="-2" width="2" height="12" fill="#FFD43B"/><circle cx="52" cy="-8" r="15" fill="url(#nyMan)"/>' +
+    '<path d="M44 -24 q4 -6 8 -2 q4 -6 8 0" fill="none" stroke="#2E7D32" stroke-width="3" stroke-linecap="round"/><path d="M38 -16 Q52 -44 70 -26 L66 -14 Z" fill="#E32B2B"/><rect x="36" y="-18" width="34" height="6" rx="3" fill="#fff"/><circle cx="71" cy="-27" r="4" fill="#fff"/>' +
+    '<path d="M40 -4 Q52 18 64 -4 Q58 4 52 2 Q46 4 40 -4Z" fill="#fff"/><circle cx="47" cy="-9" r="1.8" fill="#111"/><circle cx="57" cy="-9" r="1.8" fill="#111"/><path d="M48 -3 q4 3 8 0" stroke="#111" stroke-width="1.4" fill="none"/>' +
+    '<path d="M90 14 q10 -14 24 -6 l6 -10 m-6 10 l8 -4" stroke="#8B5A2B" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="104" cy="18" rx="14" ry="8" fill="#8B5A2B"/><circle cx="118" cy="10" r="6" fill="#8B5A2B"/><circle cx="123" cy="10" r="2.6" fill="#FF3B30"/><path d="M96 24 v8 M110 24 v8" stroke="#8B5A2B" stroke-width="2.5"/></g></svg>' +
+    '<div id="nyPlate" style="position:absolute;left:14px;right:14px;bottom:' + Math.round(H * 0.17) + 'px;background:rgba(10,10,10,.88);border:2px solid #FF7A00;border-radius:16px;padding:12px 14px;text-align:center;opacity:0;transform:scale(.6);transition:opacity .3s,transform .4s cubic-bezier(.2,1.6,.4,1)">' +
+    '<div style="color:#FF9A3C;font-size:21px;font-weight:900;line-height:1.15">С Наступающим,<br>Сладкая Мандаринка! 🍊🎄</div><div id="nyT2" style="color:#fff;font-size:14px;margin-top:6px">Дед Мандарин проверил план…</div></div>';
+  document.body.appendChild(m);
+  const g = id => m.querySelector('#' + id), fl = [];
+  for (let i = 0; i < 70; i++) { const c = document.createElementNS(NS, 'circle'); const f = { x: rnd(0, W), y: rnd(-H, 0), r: rnd(1, 3) * K, v: rnd(.6, 1.6) * K, w: rnd(0, 6) }; c.setAttribute('r', f.r); c.setAttribute('fill', '#fff'); c.setAttribute('opacity', rnd(.5, .95)); g('nyFl').appendChild(c); f.el = c; fl.push(f); }
+  const labels = ['Услуги', 'Аксесс.', 'Б/У', 'ПСО', 'План!'], cols = ['#2BD46A', '#3B82F6', '#E32B2B', '#A855F7', '#FFD43B'], gifts = [];
+  const t0 = performance.now(), sy0 = Math.max(o.top - 40 * K, 60 * K); let dropped = 0;
+  const frame = t => {
+    const s = (t - t0) / 1000;
+    fl.forEach(f => { f.y += f.v; f.x += Math.sin(s * 1.5 + f.w) * .4; if (f.y > H + 5) { f.y = -5; f.x = rnd(0, W); } f.el.setAttribute('cx', f.x); f.el.setAttribute('cy', f.y); });
+    const sx = -140 * K + s * 110 * K, sy = sy0 + Math.sin(s * 3) * 10 * K;
+    g('nySled').setAttribute('transform', 'translate(' + sx + ' ' + sy + ') scale(' + K + ')');
+    if (dropped < 5 && sx > 20 * K + dropped * (W - 40 * K) / 5) {
+      const e = document.createElementNS(NS, 'g'), cl = cols[dropped];
+      e.innerHTML = '<rect x="-13" y="-13" width="26" height="26" rx="3" fill="' + cl + '"/><rect x="-2" y="-13" width="4" height="26" fill="#fff"/><rect x="-13" y="-2" width="26" height="4" fill="#fff"/><text y="30" fill="#fff" font-size="10" font-weight="700" text-anchor="middle">' + labels[dropped] + '</text>';
+      g('nyGifts').appendChild(e); gifts.push({ el: e, x: sx + 40 * K, y: sy, vy: 0, land: H * rnd(.86, .93), rot: 0 }); dropped++;
+    }
+    gifts.forEach(q => { if (q.y < q.land) { q.vy += .25 * K; q.y += q.vy; q.rot += 6; } else { q.y = q.land; q.rot *= .8; } q.el.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ') rotate(' + q.rot + ') scale(' + K + ')'); });
+    nyRaf = requestAnimationFrame(frame);
+  };
+  nyRaf = requestAnimationFrame(frame);
+  nyT.push(setTimeout(() => g('nyHat').setAttribute('opacity', 1), 2400));
+  for (let i = 0; i < 11; i++) nyT.push(setTimeout(() => {
+    let x, y, k = 0; const r = rnd(14, 24) * K;
+    do { x = rnd(15, W - 15); y = rnd(70 * K, H * .8); k++; } while (((x - OV.cx) / (OV.rx + r * 1.6)) ** 2 + ((y - OV.cy) / (OV.ry + r * 1.6)) ** 2 < 1 && k < 60);
+    const e = document.createElementNS(NS, 'g'); let h = '<circle r="' + r + '" fill="url(#nySnow)"/>';
+    for (let j = 0; j < 7; j++) { const a = rnd(0, 6.28), d = r * rnd(1.1, 1.7); h += '<circle cx="' + (Math.cos(a) * d).toFixed(1) + '" cy="' + (Math.sin(a) * d).toFixed(1) + '" r="' + (rnd(2, 5) * K).toFixed(1) + '" fill="#fff" opacity=".9"/>'; }
+    h += '<circle cx="' + (-r * .35) + '" cy="' + (-r * .35) + '" r="' + (r * .25) + '" fill="#fff"/>';
+    e.innerHTML = h; e.style.transition = 'transform .18s cubic-bezier(.2,1.6,.4,1)'; e.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(.1)');
+    g('nyBalls').appendChild(e); requestAnimationFrame(() => e.setAttribute('transform', 'translate(' + x + ' ' + y + ') scale(1)'));
+  }, 2900 + i * 170));
+  nyT.push(setTimeout(() => { const p = g('nyPlate'); p.style.opacity = 1; p.style.transform = 'scale(1)'; }, 4400));
+  nyT.push(setTimeout(() => { g('nyT2').textContent = 'Подарки — только тем, кто продал услуги 🎁'; }, 6200));
+}
+
 function showSend() {
   $('btn').textContent = '✅ Отправить чек-ин'; $('btn').hidden = false; $('btn').onclick = trySend;
   $('btn2').hidden = false;
@@ -394,7 +446,7 @@ async function trySend() {
     const j = await r.json();
     if (!j.ok) throw new Error(j.error || 'Ошибка');
     if (stream) stream.getTracks().forEach(t => t.stop());
-    mayoOn(false); clearTimeout(dedT); $('main').style.display = 'none'; $('done').style.display = 'flex';
+    mayoOn(false); nyOn(false); clearTimeout(dedT); $('main').style.display = 'none'; $('done').style.display = 'flex';
     $('dtitle').textContent = j.far ? 'Засчитан, но далеко от магазина' : 'Чек-ин засчитан';
     $('dsub').textContent = 'Хорошего дня' + (name ? ', ' + name : '') + '!';
     $('dinfo').innerHTML = '<b>' + (j.store || '') + '</b><span>Пришли в ' + (j.time || '') + '</span><span>До магазина ' + (j.dist || '') + '</span>' +
